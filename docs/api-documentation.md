@@ -56,8 +56,8 @@ Authorization: Bearer eyJhbGciOi...
 ```
 
 **Token lifetimes.** Access tokens are short-lived (15 minutes by default,
-`NRP_JWT_ACCESS_TOKEN_MINUTES`). Refresh tokens last 7 days
-(`NRP_JWT_REFRESH_TOKEN_DAYS`) and are **rotated on every use**: the old one
+`NRP_JWT_ACCESS_TTL_MINUTES`). Refresh tokens last 14 days
+(`NRP_JWT_REFRESH_TTL_DAYS`) and are **rotated on every use**: the old one
 is immediately invalidated. Presenting an already-rotated refresh token is
 treated as theft and revokes the entire chain.
 
@@ -98,6 +98,7 @@ shape:
 | 409    | `DUPLICATE_QUESTION`     | Content hash already exists for this skill            |
 | 413    | `PAYLOAD_TOO_LARGE`      | Upload or source submission exceeds the limit         |
 | 415    | `UNSUPPORTED_MEDIA_TYPE` | Unsupported upload or import format                   |
+| 422    | `UNKNOWN_REFERENCE`      | A referenced id in the body does not exist            |
 | 422    | `RUNNER_NOT_CONFIGURED`  | Code execution requested with no runner configured    |
 | 429    | `RATE_LIMITED`           | Too many requests; see `Retry-After`                  |
 | 500    | `INTERNAL_ERROR`         | Unexpected failure; `traceId` correlates to the log   |
