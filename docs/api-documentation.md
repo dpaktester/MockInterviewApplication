@@ -194,7 +194,9 @@ explanations and correct answers for the questions that were served.
 | `/api/v1/coding`             | Coding challenges, run and submit                           |
 | `/api/v1/documents`          | Résumé and job-description upload and parsing               |
 | `/api/v1/assessments`        | Templates, configuration, sessions, answers, submission     |
-| `/api/v1/results`            | Scores, breakdowns, PDF and CSV export                      |
+| `/api/v1/sessions/{id}/result` | Scores, breakdowns, recompute, PDF and CSV export         |
+| `/api/v1/rubrics`            | Behavioral rubric catalogue                                 |
+| `/api/v1/answers/{id}/rubric-scores` | Reviewer marks against behavioral rubrics          |
 | `/api/v1/feedback`           | Candidate and interviewer feedback                          |
 | `/api/v1/admin`              | Users, roles, settings, audit log                           |
 | `/actuator/health`           | Liveness and readiness probes                               |
@@ -290,6 +292,65 @@ alone.
 A runner failure that happens *mid-flight* is different: the submission is
 persisted with status `RUNNER_UNAVAILABLE` and returned with `200`, so the
 candidate's history stays complete and auditable.
+
+---
+
+## Results and reporting
+
+A result is computed lazily on first read of a submitted session, then
+persisted. Computation is a pure function of the stored answers, code
+submissions and rubric marks, so a reviewer can mark behavioral answers
+afterwards and recompute without drift.
+
+| Method | Path | Roles | Purpose |
+| ------ | ---- | ----- | ------- |
+| `GET` | `/api/v1/sessions/{id}/result` | owner, admin, same-org recruiter | Full results dashboard payload |
+| `POST` | `/api/v1/sessions/{id}/result/recompute` | admin, recruiter | Recompute after behavioral marking |
+| `GET` | `/api/v1/sessions/{id}/result/export.csv` | as for read | CSV report (`text/plain`, attachment) |
+| `GET` | `/api/v1/sessions/{id}/result/export.pdf` | as for read | PDF report (`application/pdf`, attachment) |
+| `GET` | `/api/v1/candidates/{id}/progress-history` | self, admin | Scores over time, oldest first |
+| `GET` | `/api/v1/rubrics` | admin, recruiter | Active behavioral rubric catalogue |
+| `GET` | `/api/v1/answers/{id}/rubric-scores` | admin, recruiter | Marks recorded against one answer |
+| `PUT` | `/api/v1/answers/{id}/rubric-scores` | admin, recruiter | Upsert a mark for one rubric |
+
+### Scoring rules
+
+- Configured section weights are renormalised across only the sections the
+  interview actually used, so an objective-only interview scores out of 100.
+- Section percentages are floored at `0` and capped at `100`.
+- A coding question is scored from its latest scored submission:
+  `maxScore × weighted test pass rate`. A human mark on the same answer
+  overrides the sandbox score.
+- A behavioral answer scores the mean of its rubric fractions × the question
+  maximum. An **unmarked** behavioral answer scores `0` *and* sets
+  `requiresHumanReview`, so a provisional zero is never presented as final.
+- An AI-assisted mark counts toward the score but keeps the result flagged.
+- Readiness bands: `STRONG` ≥ 85, `READY` ≥ 70, `APPROACHING` ≥ 55,
+  `DEVELOPING` ≥ 35, otherwise `NOT_READY`.
+
+### Response shape
+
+Beyond the headline score the payload carries `objective`, `coding` and
+`behavioral` section views (each with configured weight, normalised weight
+and weighted contribution), `skillScores`, `topicScores`,
+`difficultyScores`, `strengths`, `improvementAreas`, `recommendedTopics`,
+`suggestedPractice` and `calculation` — an ordered list of the arithmetic
+steps. The weighted contributions always sum to `overallPercentage`, which
+is asserted by the test suite.
+
+`suggestedPractice` entries carry no answer key and exclude every question
+already served in the session.
+
+Every response, and both exports, carry the same `disclaimer`: the score is
+a practice indicator, not a hiring prediction.
+
+### Errors
+
+| Status | `error` | When |
+| ------ | ------- | ---- |
+| `400` | `VALIDATION_FAILED` | The session has not been submitted yet, or a mark exceeds the rubric maximum |
+| `403` | `FORBIDDEN` | A candidate attempting to mark an answer or force a recompute |
+| `404` | `NOT_FOUND` | Unknown session, another candidate's session, or another candidate's progress history |
 
 ---
 

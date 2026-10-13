@@ -107,8 +107,30 @@ public interface QuestionRepository extends JpaRepository<Question, UUID> {
             @Param("difficulty") Difficulty difficulty,
             @Param("types") List<com.nextroundprep.question.entity.QuestionType> types);
 
-    /** Approved question counts per skill, for the coverage report. */
+    /**
+     * Follow-up practice for a result's weak areas.
+     *
+     * <p>Excludes anything already served in the session: suggesting a
+     * question the candidate just saw is not practice, and it leaks which
+     * answers were wrong.
+     */
     @Query(
+            """
+            select q from Question q
+            where q.reviewStatus = com.nextroundprep.question.entity.ReviewStatus.APPROVED
+              and q.active = true
+              and q.archivedAt is null
+              and q.id not in :excludedIds
+              and (q.primarySkill.id in :skillIds or lower(q.topic) in :topics)
+            order by q.difficulty asc, q.publicRef asc
+            """)
+    List<Question> findPracticeSuggestions(
+            @Param("skillIds") List<UUID> skillIds,
+            @Param("topics") List<String> topics,
+            @Param("excludedIds") List<UUID> excludedIds,
+            Pageable pageable);
+
+    /** Approved question counts per skill, for the coverage report. */    @Query(
             """
             select q.primarySkill.id as skillId, q.difficulty as difficulty, count(q) as total
             from Question q
