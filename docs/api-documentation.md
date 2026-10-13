@@ -96,6 +96,7 @@ shape:
 | 404    | `NOT_FOUND`              | Resource does not exist, or is not visible to you     |
 | 409    | `CONFLICT`               | State conflict, e.g. submitting a finished assessment |
 | 409    | `DUPLICATE_QUESTION`     | Content hash already exists for this skill            |
+| 409    | `NO_QUESTIONS_AVAILABLE` | No approved question matches the requested configuration |
 | 413    | `PAYLOAD_TOO_LARGE`      | Upload or source submission exceeds the limit         |
 | 415    | `UNSUPPORTED_MEDIA_TYPE` | Unsupported upload or import format                   |
 | 422    | `UNKNOWN_REFERENCE`      | A referenced id in the body does not exist            |
@@ -197,6 +198,41 @@ explanations and correct answers for the questions that were served.
 | `/api/v1/feedback`           | Candidate and interviewer feedback                          |
 | `/api/v1/admin`              | Users, roles, settings, audit log                           |
 | `/actuator/health`           | Liveness and readiness probes                               |
+
+---
+
+## Assessment sessions
+
+A session is created from the interview setup wizard payload. The engine
+selects questions at creation time and snapshots them, so the served set is
+stable even if the question bank changes mid-interview.
+
+| Path                                            | Method | Description                                             |
+| ----------------------------------------------- | ------ | ------------------------------------------------------- |
+| `/api/v1/assessments`                           | POST   | Run the setup wizard and create a session (`201`)        |
+| `/api/v1/assessments`                           | GET    | List your sessions (paged, `status` filter)              |
+| `/api/v1/assessments/{id}`                      | GET    | Session detail with sections and progress                |
+| `/api/v1/assessments/{id}/start`                | POST   | Move `CREATED` → `IN_PROGRESS` and start the clock       |
+| `/api/v1/assessments/{id}/questions`            | GET    | All served questions, answer key stripped                |
+| `/api/v1/assessments/{id}/questions/next`       | GET    | Next unanswered question, or `204` when none remain      |
+| `/api/v1/assessments/{id}/questions/{qid}`      | GET    | A single served question                                 |
+| `/api/v1/assessments/{id}/questions/{qid}/answer` | PUT  | Autosave an answer (upsert, idempotent)                  |
+| `/api/v1/assessments/{id}/questions/{qid}/skip` | POST   | Mark a question skipped                                  |
+| `/api/v1/assessments/{id}/review`               | GET    | Answered/skipped/flagged state for the review screen     |
+| `/api/v1/assessments/{id}/submit`               | POST   | Submit, auto-score objective sections, close the session |
+| `/api/v1/assessments/{id}/abandon`              | POST   | Abandon an open session                                  |
+
+Notes:
+
+- Section weights are normalised to 100 across **only** the selected
+  sections, so an objective-only interview scores out of 100.
+- Question counts are derived from the time budget using per-type pacing.
+- The selection engine relaxes the difficulty mix first, then the per-skill
+  spread. The experience window and the no-duplicates rule are never
+  relaxed. An empty pool returns `409 NO_QUESTIONS_AVAILABLE`.
+- Expiry is evaluated lazily on access, so a stale session transitions to
+  `EXPIRED` the next time it is touched.
+- Another candidate's session returns `404`, so ids cannot be probed.
 
 ---
 

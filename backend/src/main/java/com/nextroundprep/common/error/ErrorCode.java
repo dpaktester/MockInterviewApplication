@@ -38,6 +38,15 @@ public enum ErrorCode {
     /** An equivalent question already exists in the same skill area. */
     DUPLICATE_QUESTION(HttpStatus.CONFLICT),
 
+    /**
+     * The question bank cannot satisfy a requested interview configuration.
+     *
+     * <p>Distinct from {@link #CONFLICT} so the UI can offer the specific
+     * remedy — widen the skills, or add questions — instead of a generic
+     * failure message.
+     */
+    NO_QUESTIONS_AVAILABLE(HttpStatus.CONFLICT),
+
     /** Upload or source submission exceeds the configured limit. */
     PAYLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE),
 
