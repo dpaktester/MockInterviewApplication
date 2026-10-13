@@ -198,6 +198,7 @@ explanations and correct answers for the questions that were served.
 | `/api/v1/rubrics`            | Behavioral rubric catalogue                                 |
 | `/api/v1/answers/{id}/rubric-scores` | Reviewer marks against behavioral rubrics          |
 | `/api/v1/feedback`           | Candidate and interviewer feedback                          |
+| `/api/v1/recruiter`          | Organisation-scoped review queue (read-only)                |
 | `/api/v1/admin`              | Users, roles, settings, audit log                           |
 | `/actuator/health`           | Liveness and readiness probes                               |
 
@@ -351,6 +352,88 @@ a practice indicator, not a hiring prediction.
 | `400` | `VALIDATION_FAILED` | The session has not been submitted yet, or a mark exceeds the rubric maximum |
 | `403` | `FORBIDDEN` | A candidate attempting to mark an answer or force a recompute |
 | `404` | `NOT_FOUND` | Unknown session, another candidate's session, or another candidate's progress history |
+
+---
+
+## Recruiter review
+
+| Path | Method | Purpose |
+| ---- | ------ | ------- |
+| `/api/v1/recruiter/sessions` | GET | The review queue, paged |
+
+Requires `ROLE_RECRUITER` or `ROLE_ADMIN`. Filters: `candidateId`, `status`.
+Sortable by `createdAt`, `submittedAt`, `status`; default `createdAt,desc`.
+
+Scope is applied **in the query**, not by filtering the page afterwards, so
+the reported `totalElements` never reveals the size of another organisation's
+candidate pool and a page is never short:
+
+- an administrator sees every session;
+- a recruiter sees sessions belonging to their own organisation;
+- a recruiter with no organisation gets `403` rather than an empty page,
+  because an empty queue reads like "no candidates yet" rather than
+  "your account is not attached to an organisation".
+
+A session with no organisation is a candidate's private practice run and is
+invisible to every recruiter, however the ids line up.
+
+Each row carries `sessionId`, `candidateId`, `candidateName`,
+`candidateEmail`, `title`, `jobRoleTitle`, `status`, `submittedAt`,
+`createdAt` and `scored`. `overallPercentage`, `readinessLevel` and
+`requiresHumanReview` are `null`/`false` until the session has been scored.
+The row is deliberately thin — enough to choose what to open next, not a bulk
+export of candidate performance.
+
+This controller is **read-only by design**. Recruiters may not author or
+import questions (specification §8 and the role matrix above); keeping the
+recruiter surface free of write endpoints is what stops that rule from being
+re-opened by accident.
+
+---
+
+## Feedback
+
+Two different things are both called "feedback", and they have different
+visibility rules.
+
+| Path | Method | Purpose |
+| ---- | ------ | ------- |
+| `/api/v1/feedback/sessions/{sessionId}/interview` | PUT | Create or edit the caller's interview write-up |
+| `/api/v1/feedback/sessions/{sessionId}/interview` | GET | Write-ups the caller may see on this session |
+| `/api/v1/feedback/sessions/{sessionId}/candidate` | PUT | Create or edit the candidate's own note |
+| `/api/v1/feedback/sessions/{sessionId}/candidate` | GET | Candidate notes on this session |
+| `/api/v1/feedback/candidate/{feedbackId}` | DELETE | Remove a candidate note (`204`) |
+
+Both `PUT`s are **upserts keyed by (session, author)**: submitting twice edits
+the existing entry rather than accumulating near-duplicates in a review queue.
+
+**Interview feedback** is confidential. It is written by `ROLE_RECRUITER` or
+`ROLE_ADMIN` on a session they can already read, and it is readable by **its
+author and administrators only** — not by a recruiter's colleagues, and never
+by the candidate it describes. Visibility is per-author rather than
+per-organisation deliberately: a recruiter who knew a colleague would later
+read their unfiltered write-up would start writing for that audience instead
+of honestly. Body: `overallRecommendation` (required; one of `STRONG_NO`,
+`NO`, `NEUTRAL`, `YES`, `STRONG_YES`), `strengths`, `concerns`, `notes`,
+`competencyRatingsJson`. Saving audits `INTERVIEW_FEEDBACK_SAVED` with the
+recommendation only — the prose is not copied into an audit row, which is read
+by more people than the feedback itself.
+
+**Candidate feedback** is the candidate's own note on how a sitting went.
+Only the candidate who sat the session may write one; anyone who can read the
+session can read it, which is the point of leaving it. Body: `content`
+(required, non-blank, ≤ 10 000 chars) and an optional `rating` of 1–5.
+
+### Errors
+
+| Status | `error` | When |
+| ------ | ------- | ---- |
+| `400` | `VALIDATION_FAILED` | Blank `content`, a `rating` outside 1–5, or a missing `overallRecommendation` |
+| `403` | `FORBIDDEN` | A candidate reading or writing interview feedback, or anyone but the session owner leaving a candidate note |
+| `404` | `NOT_FOUND` | A session the caller may not read, or a candidate note belonging to someone else |
+
+Deleting someone else's note returns `404`, not `403`: a `403` would confirm
+the note exists.
 
 ---
 

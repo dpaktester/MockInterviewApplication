@@ -6,10 +6,10 @@ import com.nextroundprep.assessment.entity.AssessmentQuestion;
 import com.nextroundprep.assessment.entity.AssessmentSession;
 import com.nextroundprep.assessment.entity.SessionStatus;
 import com.nextroundprep.assessment.repository.AssessmentSessionRepository;
+import com.nextroundprep.assessment.service.SessionAccessGuard;
 import com.nextroundprep.common.exception.NotFoundException;
 import com.nextroundprep.common.exception.ValidationException;
 import com.nextroundprep.question.entity.Question;
-import com.nextroundprep.organization.entity.Organization;
 import com.nextroundprep.question.repository.QuestionRepository;
 import com.nextroundprep.results.dto.BucketScoreView;
 import com.nextroundprep.results.dto.CalculationStepView;
@@ -22,9 +22,6 @@ import com.nextroundprep.results.entity.AssessmentResult;
 import com.nextroundprep.results.entity.ReadinessLevel;
 import com.nextroundprep.results.repository.AssessmentResultRepository;
 import com.nextroundprep.security.AppUserPrincipal;
-import com.nextroundprep.user.entity.RoleCode;
-import com.nextroundprep.user.entity.User;
-import com.nextroundprep.user.repository.UserRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -59,7 +56,7 @@ public class ResultService {
     private final AssessmentSessionRepository sessions;
     private final QuestionRepository questions;
     private final ResultCalculationService calculator;
-    private final UserRepository users;
+    private final SessionAccessGuard access;
     private final ObjectMapper objectMapper;
 
     public ResultService(
@@ -67,13 +64,13 @@ public class ResultService {
             AssessmentSessionRepository sessions,
             QuestionRepository questions,
             ResultCalculationService calculator,
-            UserRepository users,
+            SessionAccessGuard access,
             ObjectMapper objectMapper) {
         this.results = results;
         this.sessions = sessions;
         this.questions = questions;
         this.calculator = calculator;
-        this.users = users;
+        this.access = access;
         this.objectMapper = objectMapper;
     }
 
@@ -138,35 +135,7 @@ public class ResultService {
     }
 
     private AssessmentSession loadAuthorised(UUID sessionId, AppUserPrincipal principal) {
-        AssessmentSession session =
-                sessions.findDetailById(sessionId).orElseThrow(() -> NotFoundException.of("Session"));
-        if (principal.isAdmin() || session.isOwnedBy(principal.id())) {
-            return session;
-        }
-        if (principal.hasRole(RoleCode.ROLE_RECRUITER) && sharesOrganisation(session, principal)) {
-            return session;
-        }
-        // 404 rather than 403: another candidate's session should not be
-        // confirmable by id.
-        throw NotFoundException.of("Session");
-    }
-
-    /**
-     * A recruiter may review results inside their own organisation only.
-     *
-     * <p>A session with no organisation is a candidate's private practice run,
-     * so it stays invisible to recruiters however the ids line up.
-     */
-    private boolean sharesOrganisation(AssessmentSession session, AppUserPrincipal principal) {
-        UUID sessionOrg = session.getOrganizationId();
-        if (sessionOrg == null) {
-            return false;
-        }
-        return users.findById(principal.id())
-                .map(User::getOrganization)
-                .map(Organization::getId)
-                .filter(sessionOrg::equals)
-                .isPresent();
+        return access.requireReadable(sessionId, principal);
     }
 
     // -----------------------------------------------------------------------
