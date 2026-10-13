@@ -53,6 +53,17 @@ public interface SkillRepository extends JpaRepository<Skill, UUID> {
     @Query("select s from Skill s where s.active = true order by s.category.name, s.name")
     List<Skill> findAllActiveWithCategory();
 
+    /**
+     * Every active skill with its aliases, for résumé and job-description
+     * matching.
+     *
+     * <p>Fetched in one query because the matcher walks every skill's aliases
+     * for every document; lazy loading here would be one select per skill.
+     */
+    @EntityGraph(attributePaths = "aliases")
+    @Query("select distinct s from Skill s where s.active = true order by s.name")
+    List<Skill> findAllActiveWithAliases();
+
     @EntityGraph(attributePaths = "category")
     @Query(
             """

@@ -31,6 +31,8 @@ import com.nextroundprep.common.dto.PageResponse;
 import com.nextroundprep.common.exception.ConflictException;
 import com.nextroundprep.common.exception.NotFoundException;
 import com.nextroundprep.common.exception.UnknownReferenceException;
+import com.nextroundprep.document.repository.JobDescriptionRepository;
+import com.nextroundprep.document.repository.ResumeRepository;
 import com.nextroundprep.common.exception.ValidationException;
 import com.nextroundprep.question.entity.Question;
 import com.nextroundprep.question.entity.QuestionOption;
@@ -83,6 +85,8 @@ public class AssessmentService {
     private final JobRoleRepository jobRoles;
     private final UserRepository users;
     private final CandidateProfileRepository profiles;
+    private final ResumeRepository resumes;
+    private final JobDescriptionRepository jobDescriptions;
     private final ObjectMapper objectMapper;
 
     public AssessmentService(
@@ -95,6 +99,8 @@ public class AssessmentService {
             JobRoleRepository jobRoles,
             UserRepository users,
             CandidateProfileRepository profiles,
+            ResumeRepository resumes,
+            JobDescriptionRepository jobDescriptions,
             ObjectMapper objectMapper) {
         this.sessions = sessions;
         this.assessmentQuestions = assessmentQuestions;
@@ -105,6 +111,8 @@ public class AssessmentService {
         this.jobRoles = jobRoles;
         this.users = users;
         this.profiles = profiles;
+        this.resumes = resumes;
+        this.jobDescriptions = jobDescriptions;
         this.objectMapper = objectMapper;
     }
 
@@ -136,8 +144,8 @@ public class AssessmentService {
         session.setDifficultyPreference(request.difficultyPreferenceOrDefault());
         session.setAdaptive(request.difficultyPreferenceOrDefault().isAdaptive());
         session.setRequestedDurationMinutes(request.durationMinutes());
-        session.setResumeId(request.resumeId());
-        session.setJobDescriptionId(request.jobDescriptionId());
+        session.setResumeId(requireOwnResume(request.resumeId(), candidate));
+        session.setJobDescriptionId(requireUsableJobDescription(request.jobDescriptionId(), candidate));
         session.setConfigurationJson(serialize(request));
 
         // The wizard's stated experience wins over the stored profile: the
@@ -165,6 +173,47 @@ public class AssessmentService {
                 candidate.getId(),
                 saved.getQuestions().size());
         return toResponse(saved, warnings, Instant.now());
+    }
+
+    /**
+     * A résumé may only be attached by the candidate who uploaded it.
+     *
+     * <p>Without this check the wizard would accept any résumé id and record
+     * it on the session, which is a reference to another candidate's private
+     * document even if nothing currently reads it back.
+     */
+    private UUID requireOwnResume(UUID resumeId, User candidate) {
+        if (resumeId == null) {
+            return null;
+        }
+        return resumes
+                .findById(resumeId)
+                .filter(resume -> resume.isOwnedBy(candidate.getId()))
+                .map(resume -> resumeId)
+                .orElseThrow(() -> new UnknownReferenceException("Resume " + resumeId + " not found"));
+    }
+
+    /** A job description must be the candidate's own, or shared with their organisation. */
+    private UUID requireUsableJobDescription(UUID jobDescriptionId, User candidate) {
+        if (jobDescriptionId == null) {
+            return null;
+        }
+        UUID organizationId =
+                candidate.getOrganization() == null ? null : candidate.getOrganization().getId();
+        return jobDescriptions
+                .findById(jobDescriptionId)
+                .filter(
+                        jd ->
+                                jd.isOwnedBy(candidate.getId())
+                                        || (jd.isShared()
+                                                && organizationId != null
+                                                && jd.getOrganization() != null
+                                                && organizationId.equals(jd.getOrganization().getId())))
+                .map(jd -> jobDescriptionId)
+                .orElseThrow(
+                        () ->
+                                new UnknownReferenceException(
+                                        "Job description " + jobDescriptionId + " not found"));
     }
 
     private List<Skill> resolveSkills(List<UUID> skillIds) {

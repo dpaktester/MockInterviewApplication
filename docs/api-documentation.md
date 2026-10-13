@@ -296,6 +296,90 @@ candidate's history stays complete and auditable.
 
 ---
 
+## Documents
+
+Résumés and job descriptions feed the setup wizard: the parser proposes
+skills and a years-of-experience figure, and the candidate confirms them.
+Everything the parser produces is a *proposal*, never an applied fact.
+
+### Résumés
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/api/v1/documents/resumes` | POST | Upload a résumé (`multipart/form-data`, field `file`), `201` |
+| `/api/v1/documents/resumes` | GET | Your résumés, newest first (summary form) |
+| `/api/v1/documents/resumes/{id}` | GET | Detail, including extracted text and skill proposals |
+| `/api/v1/documents/resumes/{id}/skills` | PUT | Confirm and/or reject proposed skills |
+| `/api/v1/documents/resumes/{id}` | DELETE | Remove the row and the stored file (`204`) |
+
+A résumé is visible to **its owner only** — administrators included. No
+feature needs a third party to read one, so nothing may.
+
+**A parse failure is not a request failure.** Uploading is optional, and the
+wizard falls back to the declared role, skills and experience. An unreadable
+file therefore still returns `201`, with `parseStatus` carrying the reason:
+
+| `parseStatus` | Meaning |
+| --- | --- |
+| `COMPLETED` | Text extracted; `skills` holds the proposals |
+| `UNSUPPORTED` | The file was read but held no text — typically a scan with no text layer |
+| `FAILED` | The file could not be parsed; `parseError` explains why |
+
+Each proposal carries a `confidence` (a name match scores higher than an
+alias; repeated mentions raise it, capped below certainty) and a short
+`evidenceSnippet` so the candidate can see *why* it was suggested. Matching
+is whole-word and dictionary-based, chosen for precision: "Java" never
+matches "JavaScript".
+
+The summary form in the list response omits `extractedText` and the
+proposals; fetch the detail when you need them.
+
+`PUT .../skills` takes `{ "confirmedIds": [...], "rejectedIds": [...] }`.
+Both lists empty is a `400` rather than a silent no-op, an id appearing in
+both is a `400`, and an id belonging to a different résumé is a `404` —
+ignoring it would make a typo look like a successful save.
+
+### Job descriptions
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/api/v1/documents/job-descriptions` | POST | Create from pasted text (`201`) |
+| `/api/v1/documents/job-descriptions/upload` | POST | Create from an uploaded file (`201`) |
+| `/api/v1/documents/job-descriptions` | GET | Paged list of what you may read |
+| `/api/v1/documents/job-descriptions/{id}` | GET | Detail with matched skills |
+| `/api/v1/documents/job-descriptions/{id}` | PUT | Edit (owner only) |
+| `/api/v1/documents/job-descriptions/{id}` | DELETE | Remove (owner only, `204`) |
+
+A job description is private until its owner sets `shared`, which widens it
+to that owner's organisation and no further. Two users who both have *no*
+organisation are not colleagues, so a shared description never leaks to
+them. Sharing grants read access only: edit and delete stay with the owner,
+and a colleague attempting either gets `404`, not `403`.
+
+Matched skills are split into `CORE` and `SECONDARY` by confidence. An edit
+re-matches skills **only when the text actually changed**, so an unrelated
+title or sharing change cannot silently reset confirmed flags.
+
+### Upload errors
+
+| Status | Code | When |
+| --- | --- | --- |
+| `400` | `VALIDATION_FAILED` | No file, or an empty one |
+| `413` | `PAYLOAD_TOO_LARGE` | Over `nrp.storage.max-file-size-mb` |
+| `415` | `UNSUPPORTED_FORMAT` | The declared content type is not on the allowlist |
+
+Only PDF, DOCX and plain text are accepted, by allowlist. The declared
+content type is not trusted for parsing: the leading bytes decide which
+parser runs. Stored filenames are generated UUIDs, never the uploaded name.
+
+### Using a document in the wizard
+
+`POST /api/v1/assessments` accepts `resumeId` and `jobDescriptionId`. The
+résumé must be the caller's own and the job description must be one they may
+read; anything else is a `422 UNKNOWN_REFERENCE`.
+
+---
+
 ## Results and reporting
 
 A result is computed lazily on first read of a submitted session, then
