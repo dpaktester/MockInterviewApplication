@@ -48,6 +48,11 @@ public interface SkillRepository extends JpaRepository<Skill, UUID> {
             """)
     List<Skill> findByNameOrAlias(@Param("token") String token);
 
+    /** Every active skill with its category, for bank coverage reporting. */
+    @EntityGraph(attributePaths = "category")
+    @Query("select s from Skill s where s.active = true order by s.category.name, s.name")
+    List<Skill> findAllActiveWithCategory();
+
     @EntityGraph(attributePaths = "category")
     @Query(
             """
