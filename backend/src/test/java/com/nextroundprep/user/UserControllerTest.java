@@ -189,14 +189,4 @@ class UserControllerTest extends AbstractWebTest {
      * {@code @AuthenticationPrincipal AppUserPrincipal}, and a mock user would
      * arrive as a different principal type with no database identity.
      */
-    private RequestPostProcessor as(User user) {
-        AppUserPrincipal principal = AppUserPrincipal.from(user);
-        return SecurityMockMvcRequestPostProcessors.authentication(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
-    }
-
-    @org.junit.jupiter.api.AfterEach
-    void clearContext() {
-        SecurityContextHolder.clearContext();
-    }
 }

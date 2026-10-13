@@ -1,6 +1,7 @@
 package com.nextroundprep.support;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nextroundprep.security.AppUserPrincipal;
 import com.nextroundprep.user.entity.Role;
 import com.nextroundprep.user.entity.RoleCode;
 import com.nextroundprep.user.entity.User;
@@ -9,13 +10,18 @@ import com.nextroundprep.user.repository.RoleRepository;
 import com.nextroundprep.user.repository.UserRepository;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -62,5 +68,23 @@ public abstract class AbstractWebTest {
         user.setEmailVerified(true);
         user.setRoles(new LinkedHashSet<>(roleRepository.findByCodeIn(Arrays.asList(roles))));
         return userRepository.save(user);
+    }
+
+    /**
+     * Authenticates the request as the given user.
+     *
+     * <p>{@code @WithMockUser} cannot be used: the controllers resolve
+     * {@code @AuthenticationPrincipal AppUserPrincipal}, and Spring's mock
+     * principal is a different type, so the argument would silently be null.
+     */
+    protected RequestPostProcessor as(User user) {
+        AppUserPrincipal principal = AppUserPrincipal.from(user);
+        return SecurityMockMvcRequestPostProcessors.authentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 }
