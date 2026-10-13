@@ -95,6 +95,11 @@ Defaults from `code-runner/configuration/judge0.conf`:
 These are enforced by the runner, outside the application's control, so a
 compromised or buggy backend cannot raise them.
 
+The backend sends an effective CPU limit of
+`min(ceil(challenge.timeLimitMs / 1000), nrp.runner.cpu-time-limit-seconds)`.
+Configuration always wins, so a challenge author cannot buy a submission more
+CPU than the operator permits.
+
 ---
 
 ## Backend-side controls
@@ -102,23 +107,41 @@ compromised or buggy backend cannot raise them.
 Even with the runner isolated, the backend applies its own limits — the
 runner is a second line of defence, not the only one.
 
-- **Language allowlist.** Only languages in
-  `code-runner/configuration/languages.json` *and* permitted for the specific
-  challenge are accepted. Rejected before any outbound call.
-- **Source size cap.** Oversized submissions are rejected with `400`.
+- **Language allowlist.** A language must pass all three checks before any
+  outbound call: enabled for the specific challenge, present in the server
+  allowlist `nrp.runner.allowed-languages`, *and* supported by the configured
+  runner. Failing any one returns `400 VALIDATION_ERROR`.
+- **Source size cap.** Submissions over `nrp.runner.max-source-length`
+  (default 64 000 characters) are rejected with `413 PAYLOAD_TOO_LARGE`
+  before anything is persisted.
+- **Fail-closed provider selection.** `CodeRunnerConfiguration` only yields a
+  real runner for `nrp.runner.enabled=true` *and* a provider name it
+  recognises. Anything else — including a typo in the provider name — binds
+  the `DisabledCodeRunner`, which refuses every request. There is no code
+  path that degrades to in-process execution.
+- **Concurrency gate.** A fair semaphore bounded by
+  `nrp.runner.max-concurrent` limits in-flight executions, with a 30 s
+  acquisition timeout, so a submission flood queues rather than exhausting
+  the backend's request threads.
+- **Correctness decided in-process.** The expected output is never sent to
+  the provider; the backend's own comparator decides pass/fail. A
+  compromised runner can lie about stdout, but it cannot mark a wrong answer
+  correct.
 - **Rate limiting.** Run and submit actions are rate-limited per user and per
   session.
 - **Request timeout.** Calls to the runner have a hard client-side timeout so
   a hung runner cannot exhaust the backend's threads.
-- **Output truncation.** Captured stdout/stderr is truncated before storage
-  and again before display.
+- **Output truncation.** Captured stdout/stderr is truncated to 20 000
+  characters before storage and again before display.
 - **Hidden test cases filtered in SQL.** Candidate-facing queries select
   `WHERE visibility = 'PUBLIC'`. Hidden cases and reference solutions never
   enter a candidate-facing object graph at all, so no mapping mistake can
-  expose them. A candidate sees pass/fail for hidden cases, never their
-  input or expected output.
+  expose them. For hidden cases a candidate receives only the aggregate
+  `hiddenTestCount` / `hiddenTestsPassed` counters — never a per-case row,
+  input, or expected output.
 - **Audit trail.** Every run and submit is recorded with the actor, session,
-  challenge, language and outcome.
+  challenge, language and outcome. A mid-flight runner failure is persisted
+  as `RUNNER_UNAVAILABLE` rather than discarded, so the history has no gaps.
 
 ---
 

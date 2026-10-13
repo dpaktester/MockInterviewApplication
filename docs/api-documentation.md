@@ -236,6 +236,63 @@ Notes:
 
 ---
 
+## Coding challenges
+
+| Method | Path | Roles | Purpose |
+| ------ | ---- | ----- | ------- |
+| `GET` | `/api/v1/coding/challenges/{id}` | authenticated | Challenge statement, limits, enabled languages and **public** sample cases only |
+| `POST` | `/api/v1/coding/challenges/{id}/run` | authenticated | Execute against the public samples. Never scored, never counted as an attempt |
+| `POST` | `/api/v1/coding/challenges/{id}/submit` | authenticated | Execute against every case (public + hidden) and score |
+| `GET` | `/api/v1/coding/challenges/{id}/submissions` | authenticated | Paged submission history for the calling user on this challenge |
+| `GET` | `/api/v1/coding/submissions/{submissionId}` | owner | A single submission with its per-case results |
+
+Run/submit body:
+
+```json
+{
+  "language": "JAVA",
+  "sourceCode": "class Main { ... }",
+  "assessmentQuestionId": "3f1c..."
+}
+```
+
+`assessmentQuestionId` is optional. It is only when present that a `submit`
+produces a `score`; a standalone practice submission reports pass counters
+alone.
+
+### Execution and scoring rules
+
+- **Run** uses `PUBLIC` cases only. **Submit** uses all cases. Hidden cases
+  are never enumerated in a response — they are reduced to the
+  `hiddenTestCount` / `hiddenTestsPassed` integers.
+- Scoring is partial credit: `score = questionMaxScore × (weight of passed
+  cases ÷ total weight)`.
+- Correctness is decided in-process by the output comparator, never by the
+  execution provider, so the provider is never sent the expected output.
+  Comparison modes: `EXACT`, `TRIMMED`, `IGNORE_WHITESPACE`,
+  `IGNORE_CASE`, `NUMERIC_TOLERANCE`, `UNORDERED_LINES`.
+- A compile error short-circuits: only one execution is dispatched, the
+  compiler output is attached to the submission, and every remaining case is
+  recorded as `SKIPPED`.
+- The effective CPU limit is `min(challenge time limit, nrp.runner.cpu-time-limit-seconds)`,
+  so configuration can only ever tighten a challenge's own limit.
+- Captured `stdout`/`stderr` are truncated at 20 000 characters.
+
+### Coding error responses
+
+| Status | `error` | When |
+| ------ | ------- | ---- |
+| `400` | `VALIDATION_ERROR` | Language not enabled for the challenge, or not in the server allowlist |
+| `413` | `PAYLOAD_TOO_LARGE` | Source exceeds `nrp.runner.max-source-length` (default 64 000) |
+| `422` | `RUNNER_NOT_CONFIGURED` | Execution is disabled or no provider is configured. Nothing is persisted |
+| `404` | `NOT_FOUND` | Unknown challenge, or a submission belonging to another user |
+
+A runner failure that happens *mid-flight* is different: the submission is
+persisted with status `RUNNER_UNAVAILABLE` and returned with `200`, so the
+candidate's history stays complete and auditable.
+
+---
+
 ## Rate limiting
 
 Authentication, code execution and bulk import are rate-limited per user and
