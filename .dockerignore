@@ -1,0 +1,51 @@
+# Build context exclusions shared by the backend and frontend Docker builds.
+
+.git
+.github
+.gitignore
+.dockerignore
+
+# Documentation and local tooling
+docs/
+e2e/
+scripts/
+question-bank/samples/
+*.md
+!backend/README.md
+!frontend/README.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+secrets/
+
+# Java build output
+**/target/
+**/*.class
+
+# Node build output
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.vite/
+
+# Test / report output
+**/playwright-report/
+**/test-results/
+**/blob-report/
+
+# IDE / OS noise
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Runtime data
+logs/
+storage/
+uploads/
+tmp/
+next-round-prep.zip

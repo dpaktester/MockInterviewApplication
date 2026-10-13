@@ -1,0 +1,18 @@
+# Profile used by the backend container in docker-compose.
+# Seed data is controlled by NRP_SEED_DEMO_DATA (see docker-compose.yml, which
+# selects the Flyway locations through SPRING_FLYWAY_LOCATIONS).
+
+spring:
+  datasource:
+    url: ${NRP_DB_URL:jdbc:postgresql://postgres:5432/nextroundprep}
+  flyway:
+    locations: ${SPRING_FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/seed}
+
+logging:
+  level:
+    com.nextroundprep: INFO
+
+management:
+  endpoint:
+    health:
+      show-details: when_authorized

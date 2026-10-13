@@ -1,0 +1,247 @@
+/*
+ * Next Round Prep design system.
+ * Deliberately hand-rolled (no UI framework) so the bundle stays small and
+ * every token is explicit and themeable.
+ */
+
+:root {
+  --nrp-color-bg: #f5f7fb;
+  --nrp-color-surface: #ffffff;
+  --nrp-color-surface-alt: #eef2f9;
+  --nrp-color-border: #d8dfeb;
+  --nrp-color-text: #1b2435;
+  --nrp-color-text-muted: #5b6678;
+  --nrp-color-primary: #2f6df6;
+  --nrp-color-primary-hover: #2558cd;
+  --nrp-color-primary-contrast: #ffffff;
+  --nrp-color-success: #1c8c58;
+  --nrp-color-warning: #b9770e;
+  --nrp-color-danger: #c0392b;
+  --nrp-color-info: #2b7a9b;
+
+  --nrp-radius-sm: 4px;
+  --nrp-radius-md: 8px;
+  --nrp-radius-lg: 14px;
+
+  --nrp-space-1: 4px;
+  --nrp-space-2: 8px;
+  --nrp-space-3: 12px;
+  --nrp-space-4: 16px;
+  --nrp-space-5: 24px;
+  --nrp-space-6: 32px;
+  --nrp-space-7: 48px;
+
+  --nrp-shadow-sm: 0 1px 2px rgba(27, 36, 53, 0.08);
+  --nrp-shadow-md: 0 4px 16px rgba(27, 36, 53, 0.1);
+
+  --nrp-font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --nrp-font-mono: 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+
+  --nrp-header-height: 60px;
+  --nrp-sidebar-width: 240px;
+}
+
+[data-theme='dark'] {
+  --nrp-color-bg: #11161f;
+  --nrp-color-surface: #192230;
+  --nrp-color-surface-alt: #202b3b;
+  --nrp-color-border: #2d3a4d;
+  --nrp-color-text: #e8edf6;
+  --nrp-color-text-muted: #9aa7bb;
+  --nrp-color-primary: #5b94ff;
+  --nrp-color-primary-hover: #7aa9ff;
+  --nrp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nrp-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--nrp-color-bg);
+  color: var(--nrp-color-text);
+  font-family: var(--nrp-font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--nrp-color-primary);
+  text-decoration: none;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--nrp-color-primary);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 var(--nrp-space-3);
+  line-height: 1.25;
+}
+
+code,
+pre {
+  font-family: var(--nrp-font-mono);
+}
+
+.nrp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.nrp-skip-link {
+  position: absolute;
+  left: var(--nrp-space-3);
+  top: -60px;
+  z-index: 100;
+  padding: var(--nrp-space-2) var(--nrp-space-4);
+  background: var(--nrp-color-primary);
+  color: var(--nrp-color-primary-contrast);
+  border-radius: var(--nrp-radius-md);
+  transition: top 120ms ease-in-out;
+}
+
+.nrp-skip-link:focus {
+  top: var(--nrp-space-3);
+}
+
+.nrp-card {
+  background: var(--nrp-color-surface);
+  border: 1px solid var(--nrp-color-border);
+  border-radius: var(--nrp-radius-lg);
+  box-shadow: var(--nrp-shadow-sm);
+  padding: var(--nrp-space-5);
+}
+
+.nrp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nrp-space-2);
+  padding: var(--nrp-space-2) var(--nrp-space-4);
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: var(--nrp-radius-md);
+  background: var(--nrp-color-primary);
+  color: var(--nrp-color-primary-contrast);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nrp-button:hover:not(:disabled) {
+  background: var(--nrp-color-primary-hover);
+}
+
+.nrp-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nrp-button--secondary {
+  background: transparent;
+  color: var(--nrp-color-primary);
+  border-color: var(--nrp-color-border);
+}
+
+.nrp-button--secondary:hover:not(:disabled) {
+  background: var(--nrp-color-surface-alt);
+}
+
+.nrp-button--danger {
+  background: var(--nrp-color-danger);
+}
+
+.nrp-input,
+.nrp-select,
+.nrp-textarea {
+  width: 100%;
+  padding: var(--nrp-space-2) var(--nrp-space-3);
+  min-height: 38px;
+  border: 1px solid var(--nrp-color-border);
+  border-radius: var(--nrp-radius-md);
+  background: var(--nrp-color-surface);
+  color: var(--nrp-color-text);
+  font: inherit;
+}
+
+.nrp-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nrp-space-1);
+  margin-bottom: var(--nrp-space-4);
+}
+
+.nrp-field__label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.nrp-field__error {
+  color: var(--nrp-color-danger);
+  font-size: 0.85rem;
+}
+
+.nrp-badge {
+  display: inline-block;
+  padding: 2px var(--nrp-space-2);
+  border-radius: 999px;
+  background: var(--nrp-color-surface-alt);
+  color: var(--nrp-color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.nrp-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--nrp-space-6) var(--nrp-space-5);
+}
+
+.nrp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nrp-space-4);
+}
+
+.nrp-grid {
+  display: grid;
+  gap: var(--nrp-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

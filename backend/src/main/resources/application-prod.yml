@@ -1,0 +1,50 @@
+# Production-oriented profile.
+#
+# HARD REQUIREMENTS enforced at startup by ProductionConfigGuard:
+#   * NRP_JWT_SECRET must be set, >= 32 bytes, and not the dev default.
+#   * NRP_DB_PASSWORD must be set and not a known dev default.
+#   * NRP_CORS_ALLOWED_ORIGINS must be explicit (no "*").
+# The application REFUSES TO START otherwise.
+
+spring:
+  flyway:
+    # Demo accounts and sample questions are NOT applied in production.
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  jpa:
+    properties:
+      hibernate:
+        format_sql: false
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+        same-site: strict
+  forward-headers-strategy: framework
+
+logging:
+  level:
+    root: WARN
+    com.nextroundprep: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  # Interactive API explorer is off by default in production.
+  swagger-ui:
+    enabled: ${NRP_SWAGGER_ENABLED:false}
+  api-docs:
+    enabled: ${NRP_SWAGGER_ENABLED:false}
+
+nrp:
+  seed:
+    demo-data: false

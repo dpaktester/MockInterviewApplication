@@ -1,0 +1,168 @@
+{
+  "$schema": "../schema/question-import.schema.json",
+  "version": 1,
+  "defaults": {
+    "jobFamily": "SOFTWARE_ENGINEERING",
+    "primarySkill": "JAVA",
+    "topic": "Core Java",
+    "source": "Next Round Prep sample set"
+  },
+  "questions": [
+    {
+      "externalId": "JAVA-CORE-001",
+      "questionText": "In Java, what is the result of comparing two distinct String objects with the == operator when both contain the text \"hello\"?",
+      "questionType": "MCQ_SINGLE",
+      "subtopic": "Strings",
+      "difficulty": "EASY",
+      "minExperienceMonths": 0,
+      "maxExperienceMonths": 36,
+      "estimatedTimeSeconds": 60,
+      "explanation": "== compares references, not content. Two objects created with new String(\"hello\") are distinct instances, so == is false even though equals() is true. String literals are interned and would compare true, which is exactly the trap this question tests.",
+      "options": [
+        { "text": "false, because == compares references rather than content", "correct": true, "displayOrder": 1 },
+        { "text": "true, because Java compares String content with ==", "correct": false, "displayOrder": 2 },
+        { "text": "A compile error, because == cannot be applied to objects", "correct": false, "displayOrder": 3 },
+        { "text": "A NullPointerException at runtime", "correct": false, "displayOrder": 4 }
+      ],
+      "tags": ["strings", "equality"]
+    },
+    {
+      "externalId": "JAVA-CORE-002",
+      "questionText": "Which statements about HashMap in Java 8 and later are correct? Select all that apply.",
+      "questionType": "MCQ_MULTI",
+      "subtopic": "Collections",
+      "difficulty": "MEDIUM",
+      "minExperienceMonths": 12,
+      "estimatedTimeSeconds": 120,
+      "maxScore": 2,
+      "explanation": "Since Java 8 a bucket converts from a linked list to a balanced tree once it exceeds the treeify threshold, giving O(log n) worst-case lookup within a bucket. HashMap permits one null key and many null values, and it is not thread-safe -- ConcurrentHashMap is the concurrent alternative, and it does NOT permit null keys.",
+      "options": [
+        { "text": "A bucket with many collisions may be converted into a balanced tree", "correct": true, "displayOrder": 1 },
+        { "text": "It permits exactly one null key", "correct": true, "displayOrder": 2 },
+        { "text": "It is safe for concurrent writes from multiple threads", "correct": false, "displayOrder": 3 },
+        { "text": "Iteration order is guaranteed to match insertion order", "correct": false, "displayOrder": 4 },
+        { "text": "It permits multiple null values", "correct": true, "displayOrder": 5 }
+      ],
+      "tags": ["collections", "hashmap"]
+    },
+    {
+      "externalId": "JAVA-CORE-003",
+      "questionText": "A checked exception must be either caught or declared in the method's throws clause.",
+      "questionType": "TRUE_FALSE",
+      "subtopic": "Exceptions",
+      "difficulty": "EASY",
+      "minExperienceMonths": 0,
+      "maxExperienceMonths": 24,
+      "estimatedTimeSeconds": 45,
+      "explanation": "This is the 'handle or declare' rule, enforced at compile time. Unchecked exceptions (RuntimeException and Error and their subclasses) are exempt.",
+      "options": [
+        { "text": "True", "correct": true, "displayOrder": 1 },
+        { "text": "False", "correct": false, "displayOrder": 2 }
+      ],
+      "tags": ["exceptions"]
+    },
+    {
+      "externalId": "JAVA-CORE-004",
+      "questionText": "Explain the difference between the Java heap and the stack, and give one concrete symptom you would observe when each is exhausted.",
+      "questionType": "SHORT_ANSWER",
+      "subtopic": "JVM Memory",
+      "difficulty": "MEDIUM",
+      "minExperienceMonths": 24,
+      "estimatedTimeSeconds": 240,
+      "maxScore": 4,
+      "weight": 2,
+      "expectedAnswer": "The heap holds objects and is shared across threads and managed by the garbage collector. The stack holds per-thread frames: local primitives, references and the call chain. Exhausting the heap produces java.lang.OutOfMemoryError: Java heap space, typically after rising GC activity and falling throughput. Exhausting a thread stack produces java.lang.StackOverflowError, classically from unbounded recursion.",
+      "explanation": "A strong answer distinguishes ownership (shared versus per-thread), lifetime (GC-managed versus frame-scoped) and names the two distinct errors.",
+      "tags": ["jvm", "memory"]
+    },
+    {
+      "externalId": "JAVA-CORE-005",
+      "questionText": "Given the snippet below, what is printed?\n\n```java\nList<Integer> values = new ArrayList<>(List.of(1, 2, 3));\nvalues.removeIf(v -> v % 2 == 1);\nSystem.out.println(values);\n```",
+      "questionType": "CODE_OUTPUT_PREDICTION",
+      "subtopic": "Collections",
+      "difficulty": "EASY",
+      "minExperienceMonths": 6,
+      "estimatedTimeSeconds": 90,
+      "explanation": "removeIf deletes every element matching the predicate. 1 and 3 are odd and are removed, leaving [2]. Using List.of directly would have thrown UnsupportedOperationException, which is why it is wrapped in an ArrayList.",
+      "options": [
+        { "text": "[2]", "correct": true, "displayOrder": 1 },
+        { "text": "[1, 3]", "correct": false, "displayOrder": 2 },
+        { "text": "[1, 2, 3]", "correct": false, "displayOrder": 3 },
+        { "text": "An UnsupportedOperationException is thrown", "correct": false, "displayOrder": 4 }
+      ],
+      "tags": ["collections", "streams"]
+    },
+    {
+      "externalId": "JAVA-CORE-006",
+      "questionText": "Read an integer n followed by n integers from standard input and print the sum of the even values.",
+      "questionType": "CODING_CHALLENGE",
+      "subtopic": "Algorithms",
+      "difficulty": "EASY",
+      "minExperienceMonths": 0,
+      "maxScore": 10,
+      "weight": 3,
+      "estimatedTimeSeconds": 900,
+      "codingChallenge": {
+        "title": "Sum of even numbers",
+        "promptMarkdown": "Read an integer `n` from standard input, then `n` integers.\n\nPrint a single line containing the sum of the values that are even.\n\n### Input\n```\n5\n1 2 3 4 5\n```\n\n### Output\n```\n6\n```",
+        "constraintsMarkdown": "- `1 <= n <= 100000`\n- Each value fits in a 32-bit signed integer\n- The sum fits in a 64-bit signed integer",
+        "languages": [
+          {
+            "language": "JAVA",
+            "starterCode": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        int n = scanner.nextInt();\n        // Sum the even values and print the result.\n    }\n}\n"
+          },
+          {
+            "language": "PYTHON",
+            "starterCode": "import sys\n\n\ndef main() -> None:\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    values = list(map(int, data[1 : 1 + n]))\n    # Sum the even values and print the result.\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          },
+          {
+            "language": "JAVASCRIPT",
+            "starterCode": "const data = require('fs').readFileSync(0, 'utf8').split(/\\s+/).filter(Boolean);\nconst n = Number(data[0]);\nconst values = data.slice(1, 1 + n).map(Number);\n// Sum the even values and print the result.\n"
+          }
+        ],
+        "testCases": [
+          {
+            "name": "Example",
+            "input": "5\n1 2 3 4 5\n",
+            "expectedOutput": "6\n",
+            "visibility": "PUBLIC",
+            "weight": 1,
+            "timeoutSeconds": 5
+          },
+          {
+            "name": "All odd",
+            "input": "3\n1 3 5\n",
+            "expectedOutput": "0\n",
+            "visibility": "PUBLIC",
+            "weight": 1,
+            "timeoutSeconds": 5
+          },
+          {
+            "name": "Negatives",
+            "input": "4\n-2 -3 -4 7\n",
+            "expectedOutput": "-6\n",
+            "visibility": "HIDDEN",
+            "weight": 2,
+            "timeoutSeconds": 5
+          },
+          {
+            "name": "Single element",
+            "input": "1\n2\n",
+            "expectedOutput": "2\n",
+            "visibility": "HIDDEN",
+            "weight": 1,
+            "timeoutSeconds": 5
+          }
+        ],
+        "referenceSolutions": [
+          {
+            "language": "PYTHON",
+            "sourceCode": "import sys\n\n\ndef main() -> None:\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    values = list(map(int, data[1 : 1 + n]))\n    print(sum(v for v in values if v % 2 == 0))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+            "notes": "Answer-key material. Never returned to a candidate by any endpoint."
+          }
+        ]
+      },
+      "tags": ["algorithms", "io"]
+    }
+  ]
+}

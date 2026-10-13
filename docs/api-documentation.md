@@ -1,0 +1,215 @@
+# API documentation
+
+The live, always-accurate reference is the generated OpenAPI document:
+
+| Resource          | URL                                              |
+| ----------------- | ------------------------------------------------ |
+| Swagger UI        | `http://localhost:8080/swagger-ui/index.html`     |
+| OpenAPI JSON      | `http://localhost:8080/v3/api-docs`               |
+
+This document describes the conventions that the generated reference does not
+express: authentication, the error contract, pagination, the role matrix and
+the rules that keep answer-key material off the wire.
+
+---
+
+## Base path and versioning
+
+All endpoints are under `/api/v1`. Breaking changes get a new version
+segment; additive changes do not.
+
+---
+
+## Authentication
+
+Stateless JWT bearer authentication.
+
+| Endpoint                          | Method | Auth | Purpose                                  |
+| --------------------------------- | ------ | ---- | ---------------------------------------- |
+| `/api/v1/auth/register`           | POST   | no   | Create a candidate account                |
+| `/api/v1/auth/login`              | POST   | no   | Exchange credentials for a token pair     |
+| `/api/v1/auth/refresh`            | POST   | no   | Rotate a refresh token for a new pair     |
+| `/api/v1/auth/logout`             | POST   | yes  | Revoke the presented refresh token        |
+| `/api/v1/auth/password/forgot`    | POST   | no   | Request a password reset                  |
+| `/api/v1/auth/password/reset`     | POST   | no   | Complete a password reset                 |
+
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "candidate@nextroundprep.dev", "password": "..." }
+```
+
+```json
+{
+  "accessToken": "eyJhbGciOi...",
+  "refreshToken": "f1a2...",
+  "tokenType": "Bearer",
+  "expiresInSeconds": 900
+}
+```
+
+Send the access token on every protected request:
+
+```http
+Authorization: Bearer eyJhbGciOi...
+```
+
+**Token lifetimes.** Access tokens are short-lived (15 minutes by default,
+`NRP_JWT_ACCESS_TOKEN_MINUTES`). Refresh tokens last 7 days
+(`NRP_JWT_REFRESH_TOKEN_DAYS`) and are **rotated on every use**: the old one
+is immediately invalidated. Presenting an already-rotated refresh token is
+treated as theft and revokes the entire chain.
+
+Only a hash of each refresh token is stored, so a database compromise does
+not yield usable tokens.
+
+---
+
+## Error contract
+
+Every error — validation, authorization, conflict, unexpected — uses one
+shape:
+
+```json
+{
+  "timestamp": "2026-01-15T10:30:00Z",
+  "status": 400,
+  "error": "VALIDATION_FAILED",
+  "message": "Request validation failed",
+  "path": "/api/v1/questions",
+  "traceId": "0af7651916cd43dd",
+  "fieldErrors": [
+    { "field": "difficulty", "message": "must be one of EASY, MEDIUM, HARD, EXPERT" }
+  ]
+}
+```
+
+`fieldErrors` is present only for validation failures.
+
+| Status | `error` code             | Meaning                                              |
+| ------ | ------------------------ | ---------------------------------------------------- |
+| 400    | `VALIDATION_FAILED`      | Request body or parameters failed validation          |
+| 400    | `MALFORMED_REQUEST`      | Body could not be parsed                              |
+| 401    | `UNAUTHENTICATED`        | Missing, expired or invalid access token              |
+| 403    | `FORBIDDEN`              | Authenticated but not permitted                       |
+| 404    | `NOT_FOUND`              | Resource does not exist, or is not visible to you     |
+| 409    | `CONFLICT`               | State conflict, e.g. submitting a finished assessment |
+| 409    | `DUPLICATE_QUESTION`     | Content hash already exists for this skill            |
+| 413    | `PAYLOAD_TOO_LARGE`      | Upload or source submission exceeds the limit         |
+| 415    | `UNSUPPORTED_MEDIA_TYPE` | Unsupported upload or import format                   |
+| 422    | `RUNNER_NOT_CONFIGURED`  | Code execution requested with no runner configured    |
+| 429    | `RATE_LIMITED`           | Too many requests; see `Retry-After`                  |
+| 500    | `INTERNAL_ERROR`         | Unexpected failure; `traceId` correlates to the log   |
+
+Error responses never include stack traces, SQL, or internal class names.
+Authorization failures on resources you do not own return `404`, not `403`,
+so the API does not confirm that a resource exists.
+
+---
+
+## Pagination, sorting and filtering
+
+List endpoints accept `page` (0-based), `size` (default 20, max 100) and
+`sort` (`field,asc|desc`, repeatable).
+
+```http
+GET /api/v1/questions?page=0&size=20&sort=createdAt,desc&difficulty=HARD
+```
+
+```json
+{
+  "content": [],
+  "page": 0,
+  "size": 20,
+  "totalElements": 0,
+  "totalPages": 0,
+  "first": true,
+  "last": true
+}
+```
+
+---
+
+## Role matrix
+
+| Area                           | Candidate | Recruiter | Admin |
+| ------------------------------ | --------- | --------- | ----- |
+| Own profile and résumé          | yes       | —         | yes   |
+| Take an assessment              | yes       | —         | yes   |
+| View own results                | yes       | —         | yes   |
+| **Author a question**           | **yes**\* | **no**    | yes   |
+| **Bulk import questions**       | **yes**\* | **no**    | yes   |
+| Approve / reject a question     | no        | no        | yes   |
+| Create an assessment template   | no        | yes       | yes   |
+| Invite a candidate              | no        | yes       | yes   |
+| View any candidate's results    | no        | yes       | yes   |
+| Leave interview feedback        | no        | yes       | yes   |
+| Manage the catalog              | no        | no        | yes   |
+| Manage users and roles          | no        | no        | yes   |
+| View the audit log              | no        | no        | yes   |
+| Change application settings     | no        | no        | yes   |
+
+\* Candidate-authored questions are forced to `PENDING_REVIEW` regardless of
+the submitted payload, and are not servable until an administrator approves
+them.
+
+The recruiter/interviewer role cannot author or import questions. This is
+enforced at the service layer, not only in the UI.
+
+---
+
+## Answer-key protection
+
+The following are **never** returned to a candidate while an assessment is in
+progress, on any endpoint:
+
+- `questions.expectedAnswer` and `questions.rubricJson`
+- `questionOptions.isCorrect`
+- coding test cases with `visibility = HIDDEN` (input and expected output)
+- all reference solutions
+
+Candidate-facing queries filter these in SQL rather than in a DTO mapper, so
+a mapping mistake cannot leak them. For hidden test cases a candidate
+receives pass/fail only.
+
+After an assessment is submitted and scored, the review view exposes
+explanations and correct answers for the questions that were served.
+
+---
+
+## Endpoint groups
+
+| Prefix                       | Purpose                                                   |
+| ---------------------------- | --------------------------------------------------------- |
+| `/api/v1/auth`               | Registration, login, refresh, logout, password reset       |
+| `/api/v1/users`              | Account management; `/users/me` for the current principal  |
+| `/api/v1/candidates`         | Candidate profiles and declared skills                      |
+| `/api/v1/catalog`            | Job families, roles, skills, technologies, experience bands |
+| `/api/v1/questions`          | Question CRUD, search, review workflow                      |
+| `/api/v1/questions/import`   | Bulk CSV/JSON import and per-row error reports              |
+| `/api/v1/questions/coverage` | Live approved-question counts against per-skill targets     |
+| `/api/v1/coding`             | Coding challenges, run and submit                           |
+| `/api/v1/documents`          | Résumé and job-description upload and parsing               |
+| `/api/v1/assessments`        | Templates, configuration, sessions, answers, submission     |
+| `/api/v1/results`            | Scores, breakdowns, PDF and CSV export                      |
+| `/api/v1/feedback`           | Candidate and interviewer feedback                          |
+| `/api/v1/admin`              | Users, roles, settings, audit log                           |
+| `/actuator/health`           | Liveness and readiness probes                               |
+
+---
+
+## Rate limiting
+
+Authentication, code execution and bulk import are rate-limited per user and
+per IP. Exceeding a limit returns `429` with a `Retry-After` header. Limits
+are configurable via `NRP_RATE_LIMIT_*` and can be disabled in tests.
+
+---
+
+## Uploads
+
+Résumé and job-description uploads accept PDF, DOCX and TXT up to
+`NRP_UPLOAD_MAX_FILE_SIZE` (10 MB by default). The declared content type is
+not trusted: the file's actual type is verified before parsing, and anything
+else is rejected with `415`.
