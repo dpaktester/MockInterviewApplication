@@ -2,6 +2,7 @@ package com.nextroundprep.question.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nextroundprep.audit.service.AuditService;
 import com.nextroundprep.catalog.entity.Skill;
 import com.nextroundprep.catalog.repository.SkillRepository;
 import com.nextroundprep.common.exception.DuplicateQuestionException;
@@ -36,6 +37,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.apache.commons.csv.CSVFormat;
@@ -74,6 +76,7 @@ public class QuestionImportService {
     private final QuestionService questionService;
     private final QuestionContentHasher contentHasher;
     private final ObjectMapper objectMapper;
+    private final AuditService auditService;
 
     public QuestionImportService(
             QuestionRepository questionRepository,
@@ -82,7 +85,8 @@ public class QuestionImportService {
             UserRepository userRepository,
             QuestionService questionService,
             QuestionContentHasher contentHasher,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            AuditService auditService) {
         this.questionRepository = questionRepository;
         this.batchRepository = batchRepository;
         this.skillRepository = skillRepository;
@@ -90,6 +94,7 @@ public class QuestionImportService {
         this.questionService = questionService;
         this.contentHasher = contentHasher;
         this.objectMapper = objectMapper;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -177,7 +182,13 @@ public class QuestionImportService {
                         ? ImportStatus.COMPLETED
                         : imported == 0 ? ImportStatus.FAILED : ImportStatus.COMPLETED_WITH_ERRORS);
 
-        return ImportReportResponse.from(batchRepository.save(batch));
+        QuestionImportBatch persisted = batchRepository.save(batch);
+        auditService.success(
+                "QUESTION_BULK_IMPORT",
+                "question_import_batch",
+                persisted.getId(),
+                Map.of("imported", imported, "duplicates", duplicates, "failed", failed));
+        return ImportReportResponse.from(persisted);
     }
 
     @Transactional(readOnly = true)

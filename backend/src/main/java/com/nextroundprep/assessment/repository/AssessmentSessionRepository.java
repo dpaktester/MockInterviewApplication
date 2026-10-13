@@ -57,4 +57,6 @@ public interface AssessmentSessionRepository extends JpaRepository<AssessmentSes
     java.util.List<UUID> findQuestionIdsSeenByCandidate(@Param("candidateId") UUID candidateId);
 
     long countByCandidateIdAndStatus(UUID candidateId, SessionStatus status);
+
+    long countByStatus(SessionStatus status);
 }

@@ -354,6 +354,94 @@ a practice indicator, not a hiring prediction.
 
 ---
 
+## Administration
+
+All endpoints below require `ROLE_ADMIN`. A caller with any other role gets
+`403`; an unauthenticated caller gets `401`.
+
+| Path | Method | Purpose |
+| ---- | ------ | ------- |
+| `/api/v1/admin/stats` | GET | Platform counters for the administrator dashboard |
+| `/api/v1/admin/audit-events` | GET | Paged audit log, filterable |
+| `/api/v1/admin/audit-events/types` | GET | Distinct event types, for the filter dropdown |
+| `/api/v1/admin/settings` | GET | Runtime settings, optionally narrowed by `category` |
+| `/api/v1/admin/settings/{key}` | GET | One setting |
+| `/api/v1/admin/settings/{key}` | PUT | Change one setting |
+
+### Statistics
+
+`GET /api/v1/admin/stats` returns counts only — no personal data:
+
+```json
+{
+  "totalUsers": 142,
+  "usersByRole": { "ROLE_CANDIDATE": 128, "ROLE_RECRUITER": 11, "ROLE_ADMIN": 3 },
+  "totalQuestions": 940,
+  "questionsByReviewStatus": { "APPROVED": 812, "PENDING_REVIEW": 96, "REJECTED": 32 },
+  "totalSessions": 611,
+  "sessionsByStatus": { "COMPLETED": 488, "IN_PROGRESS": 17, "ABANDONED": 106 },
+  "completedSessions": 488,
+  "totalCodeSubmissions": 1204,
+  "weakestCoverage": [
+    { "skillId": "…", "skillName": "Concurrency", "approvedQuestions": 2, "targetQuestions": 20 }
+  ],
+  "auditEventsLast24h": 318
+}
+```
+
+`weakestCoverage` is built from every active skill, not only skills that
+already have questions, so a skill with zero approved questions appears at the
+top rather than being invisible.
+
+### Audit log
+
+`GET /api/v1/admin/audit-events` accepts `eventType`, `resourceType`,
+`actorUserId`, `from`, `to` (ISO-8601 instants), plus the standard `page`,
+`size` and `sort`. Sorting is limited to `createdAt` and `eventType`; the
+default is `createdAt,desc`.
+
+Recorded event types include `USER_REGISTERED`, `LOGIN_SUCCEEDED`,
+`LOGIN_FAILED`, `PASSWORD_CHANGED`, `PASSWORD_RESET_COMPLETED`,
+`USER_CREATED`, `USER_ROLES_CHANGED`, `USER_STATUS_CHANGED`, `USER_DISABLED`,
+`QUESTION_APPROVED`, `QUESTION_REJECTED`, `QUESTION_ARCHIVED`,
+`QUESTION_BULK_IMPORT` and `SETTING_UPDATED`.
+
+Two properties are worth knowing when reading this log:
+
+- **Writes never fail the action.** An audit row is written in its own
+  transaction and a failure to write it is logged, not raised. A rolled-back
+  action therefore still leaves its attempt on record, which is exactly the
+  case worth keeping.
+- **Details are redacted before storage.** The `details` payload is filtered
+  against a deny-list (`password`, `token`, `secret`, `credential`, `apiKey`,
+  `authorization`, `cookie`, `expectedOutput`, `answerKey`, `solution`, …)
+  applied recursively to nested objects, and long values are truncated. A
+  password or answer key cannot reach the table even if a caller passes a whole
+  request object.
+
+### Settings
+
+Settings are typed (`STRING`, `INTEGER`, `DECIMAL`, `BOOLEAN`, `JSON`) and the
+value is validated against the declared type before it is stored, so a bad
+value is rejected rather than discovered at read time.
+
+```http
+PUT /api/v1/admin/settings/assessment.default.question.count
+{ "value": "25" }
+```
+
+| Status | `error` | When |
+| ------ | ------- | ---- |
+| `400` | `VALIDATION_FAILED` | Value does not parse as the declared type, or the setting is not editable at runtime |
+| `404` | `NOT_FOUND` | Unknown setting key |
+
+Settings flagged non-editable (`editable: false`) are returned by the read
+endpoints but refused by `PUT`: they describe decisions the running code
+depends on and are changed by deploying, not by typing into a form. Secrets
+are never stored here — they come from environment variables only.
+
+---
+
 ## Rate limiting
 
 Authentication, code execution and bulk import are rate-limited per user and

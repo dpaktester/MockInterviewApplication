@@ -1,5 +1,6 @@
 package com.nextroundprep.user.service;
 
+import com.nextroundprep.audit.service.AuditService;
 import com.nextroundprep.common.dto.PageResponse;
 import com.nextroundprep.common.exception.ConflictException;
 import com.nextroundprep.common.exception.NotFoundException;
@@ -25,6 +26,7 @@ import com.nextroundprep.user.repository.UserRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -46,18 +48,21 @@ public class UserService {
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthService authService;
+    private final AuditService auditService;
 
     public UserService(
             UserRepository userRepository,
             RoleRepository roleRepository,
             OrganizationRepository organizationRepository,
             PasswordEncoder passwordEncoder,
-            AuthService authService) {
+            AuthService authService,
+            AuditService auditService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.organizationRepository = organizationRepository;
         this.passwordEncoder = passwordEncoder;
         this.authService = authService;
+        this.auditService = auditService;
     }
 
     // --- self service -----------------------------------------------------
@@ -112,6 +117,11 @@ public class UserService {
 
         User saved = userRepository.save(user);
         log.info("Administrator created account {} with roles {}", saved.getId(), request.roles());
+        auditService.success(
+                "USER_CREATED",
+                "user",
+                saved.getId(),
+                Map.of("email", saved.getEmail(), "roles", request.roles().toString()));
         return UserResponse.from(saved);
     }
 
@@ -119,6 +129,11 @@ public class UserService {
     @Transactional
     public UserResponse update(UUID id, UpdateUserRequest request, AppUserPrincipal actor) {
         User user = loadWithRoles(id);
+        Set<RoleCode> rolesBefore =
+                user.getRoles().stream()
+                        .map(Role::getCode)
+                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+        UserStatus statusBefore = user.getStatus();
 
         if (request.fullName() != null) {
             user.setFullName(request.fullName().trim());
@@ -138,7 +153,30 @@ public class UserService {
             applyStatusChange(user, request.status(), actor);
         }
 
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        Set<RoleCode> rolesAfter =
+                saved.getRoles().stream()
+                        .map(Role::getCode)
+                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+
+        // Role and status changes are the two edits worth reconstructing later,
+        // so both sides of the change are recorded rather than just the new value.
+        if (!rolesBefore.equals(rolesAfter)) {
+            auditService.success(
+                    "USER_ROLES_CHANGED",
+                    "user",
+                    saved.getId(),
+                    Map.of("previousRoles", rolesBefore.toString(), "newRoles", rolesAfter.toString()));
+        }
+        if (statusBefore != saved.getStatus()) {
+            auditService.success(
+                    "USER_STATUS_CHANGED",
+                    "user",
+                    saved.getId(),
+                    Map.of("previousStatus", statusBefore.name(), "newStatus", saved.getStatus().name()));
+        }
+
+        return UserResponse.from(saved);
     }
 
     /**
@@ -154,6 +192,7 @@ public class UserService {
     public UserResponse disable(UUID id, AppUserPrincipal actor) {
         User user = loadWithRoles(id);
         applyStatusChange(user, UserStatus.DISABLED, actor);
+        auditService.success("USER_DISABLED", "user", user.getId(), Map.of("email", user.getEmail()));
         return UserResponse.from(userRepository.save(user));
     }
 

@@ -1,5 +1,7 @@
 package com.nextroundprep.security.service;
 
+import com.nextroundprep.audit.entity.AuditOutcome;
+import com.nextroundprep.audit.service.AuditService;
 import com.nextroundprep.common.exception.ConflictException;
 import com.nextroundprep.common.exception.ValidationException;
 import com.nextroundprep.config.SecurityProperties;
@@ -24,6 +26,7 @@ import com.nextroundprep.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -76,6 +79,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final SecurityProperties securityProperties;
+    private final AuditService auditService;
 
     public AuthService(
             UserRepository userRepository,
@@ -85,7 +89,8 @@ public class AuthService {
             PasswordResetNotifier passwordResetNotifier,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            SecurityProperties securityProperties) {
+            SecurityProperties securityProperties,
+            AuditService auditService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
@@ -94,6 +99,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.securityProperties = securityProperties;
+        this.auditService = auditService;
     }
 
     // --- registration -----------------------------------------------------
@@ -135,6 +141,14 @@ public class AuthService {
 
         User saved = userRepository.save(user);
         log.info("Registered new candidate account {}", saved.getId());
+        auditService.recordAs(
+                saved.getId(),
+                saved.getEmail(),
+                "USER_REGISTERED",
+                AuditOutcome.SUCCESS,
+                "user",
+                saved.getId(),
+                Map.of("role", RoleCode.ROLE_CANDIDATE.name()));
 
         return issueTokenPair(saved, httpRequest);
     }
@@ -152,12 +166,14 @@ public class AuthService {
             // Burn comparable time before failing, so "unknown account" and
             // "wrong password" are not separable by a stopwatch.
             passwordEncoder.matches(request.password(), DUMMY_PASSWORD_HASH);
+            auditLoginFailure(null, email, "no_such_account");
             throw new BadCredentialsException("Invalid email or password");
         }
 
         User user = found.get();
 
         if (user.getStatus() == UserStatus.DISABLED) {
+            auditLoginFailure(user.getId(), email, "account_disabled");
             throw new BadCredentialsException("Invalid email or password");
         }
 
@@ -165,6 +181,7 @@ public class AuthService {
             // Stated plainly: the caller already proved they know this account
             // exists by triggering the lockout, and leaving them to guess why
             // login fails produces support tickets rather than security.
+            auditLoginFailure(user.getId(), email, "account_locked");
             throw new AccountLockedException(
                     "Account is temporarily locked after repeated failed sign-in attempts");
         }
@@ -175,13 +192,41 @@ public class AuthService {
                     securityProperties.getLockoutMinutes(),
                     now);
             userRepository.save(user);
+            auditLoginFailure(user.getId(), email, "bad_password");
             throw new BadCredentialsException("Invalid email or password");
         }
 
         user.registerSuccessfulLogin(now);
         userRepository.save(user);
+        auditService.recordAs(
+                user.getId(),
+                user.getEmail(),
+                "LOGIN_SUCCEEDED",
+                AuditOutcome.SUCCESS,
+                "user",
+                user.getId(),
+                Map.of());
 
         return issueTokenPair(user, httpRequest);
+    }
+
+    /**
+     * Records a rejected sign-in.
+     *
+     * <p>The reason is kept because it is what makes the log useful during an
+     * incident — a burst of {@code no_such_account} is credential stuffing,
+     * a burst of {@code bad_password} against one address is a targeted
+     * guess. It is never returned to the caller.
+     */
+    private void auditLoginFailure(UUID userId, String email, String reason) {
+        auditService.recordAs(
+                userId,
+                email,
+                "LOGIN_FAILED",
+                AuditOutcome.FAILURE,
+                "user",
+                userId,
+                Map.of("reason", reason));
     }
 
     // --- refresh / logout -------------------------------------------------
@@ -273,6 +318,14 @@ public class AuthService {
         int revoked =
                 refreshTokenService.revokeAllForUser(user.getId(), RefreshToken.REASON_PASSWORD_CHANGED);
         log.info("Password reset completed for user {}; revoked {} session(s)", user.getId(), revoked);
+        auditService.recordAs(
+                user.getId(),
+                user.getEmail(),
+                "PASSWORD_RESET_COMPLETED",
+                AuditOutcome.SUCCESS,
+                "user",
+                user.getId(),
+                Map.of("revokedSessions", revoked));
     }
 
     @Transactional
@@ -294,6 +347,7 @@ public class AuthService {
         userRepository.save(user);
 
         refreshTokenService.revokeAllForUser(user.getId(), RefreshToken.REASON_PASSWORD_CHANGED);
+        auditService.success("PASSWORD_CHANGED", "user", user.getId());
     }
 
     // --- helpers ----------------------------------------------------------

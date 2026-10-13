@@ -2,6 +2,7 @@ package com.nextroundprep.question.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nextroundprep.audit.service.AuditService;
 import com.nextroundprep.catalog.entity.JobFamily;
 import com.nextroundprep.catalog.entity.Skill;
 import com.nextroundprep.catalog.repository.JobFamilyRepository;
@@ -78,6 +79,7 @@ public class QuestionService {
     private final UserRepository userRepository;
     private final QuestionContentHasher contentHasher;
     private final ObjectMapper objectMapper;
+    private final AuditService auditService;
 
     public QuestionService(
             QuestionRepository questionRepository,
@@ -87,7 +89,8 @@ public class QuestionService {
             JobFamilyRepository jobFamilyRepository,
             UserRepository userRepository,
             QuestionContentHasher contentHasher,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            AuditService auditService) {
         this.questionRepository = questionRepository;
         this.versionRepository = versionRepository;
         this.reviewRecordRepository = reviewRecordRepository;
@@ -96,6 +99,7 @@ public class QuestionService {
         this.userRepository = userRepository;
         this.contentHasher = contentHasher;
         this.objectMapper = objectMapper;
+        this.auditService = auditService;
     }
 
     // --- authoring --------------------------------------------------------
@@ -222,6 +226,7 @@ public class QuestionService {
         question.setApprovedBy(reviewer);
         question.setApprovedAt(Instant.now());
         question.setRejectionReason(null);
+        auditService.success("QUESTION_APPROVED", "question", question.getId());
         return QuestionResponse.from(questionRepository.save(question));
     }
 
@@ -241,6 +246,7 @@ public class QuestionService {
         question.setRejectionReason(comments.trim());
         question.setApprovedBy(null);
         question.setApprovedAt(null);
+        auditService.success("QUESTION_REJECTED", "question", question.getId());
         return QuestionResponse.from(questionRepository.save(question));
     }
 
@@ -261,6 +267,7 @@ public class QuestionService {
         transition(question, reviewer, ReviewAction.ARCHIVED, ReviewStatus.ARCHIVED, comments);
         question.setActive(false);
         question.setArchivedAt(Instant.now());
+        auditService.success("QUESTION_ARCHIVED", "question", question.getId());
         return QuestionResponse.from(questionRepository.save(question));
     }
 
