@@ -325,6 +325,65 @@ class FlywayMigrationTest {
     }
 
     @Test
+    @DisplayName("sample assessment templates are internally consistent")
+    void assessmentTemplatesSeeded() {
+        assertThat(count("assessment_templates")).isGreaterThanOrEqualTo(6);
+
+        // A template whose sections overrun its own clock is a configuration
+        // error the engine does not catch, so the examples must not show one.
+        assertThat(
+                        strings(
+                                "SELECT t.name FROM assessment_templates t JOIN (SELECT"
+                                    + " template_id, sum(duration_minutes) AS total FROM"
+                                    + " assessment_sections GROUP BY template_id) s ON s.template_id"
+                                    + " = t.id WHERE s.total <> t.total_duration_minutes"))
+                .as("templates whose section durations do not sum to the template duration")
+                .isEmpty();
+
+        assertThat(
+                        strings(
+                                "SELECT name FROM assessment_templates t WHERE NOT EXISTS (SELECT 1"
+                                    + " FROM assessment_sections s WHERE s.template_id = t.id)"))
+                .as("templates with no sections")
+                .isEmpty();
+
+        // A section type carrying no weight would produce questions that
+        // cannot affect the score, and a weighted type with no section would
+        // leave part of the score unreachable.
+        assertThat(
+                        strings(
+                                "SELECT t.name || '/' || s.section_type FROM assessment_templates t"
+                                    + " JOIN assessment_sections s ON s.template_id = t.id WHERE"
+                                    + " (s.section_type = 'OBJECTIVE' AND t.objective_weight = 0) OR"
+                                    + " (s.section_type = 'CODING' AND t.coding_weight = 0) OR"
+                                    + " (s.section_type = 'BEHAVIORAL' AND t.behavioral_weight = 0)"))
+                .as("sections of a type the template gives no weight to")
+                .isEmpty();
+        assertThat(
+                        strings(
+                                "SELECT t.name || '/' || w.section_type FROM assessment_templates t"
+                                    + " CROSS JOIN (VALUES ('OBJECTIVE'), ('CODING'),"
+                                    + " ('BEHAVIORAL')) AS w (section_type) WHERE CASE"
+                                    + " w.section_type WHEN 'OBJECTIVE' THEN t.objective_weight WHEN"
+                                    + " 'CODING' THEN t.coding_weight ELSE t.behavioral_weight END >"
+                                    + " 0 AND NOT EXISTS (SELECT 1 FROM assessment_sections s WHERE"
+                                    + " s.template_id = t.id AND s.section_type = w.section_type)"))
+                .as("weighted section types with no section to fill them")
+                .isEmpty();
+
+        // The skill codes in skill_filter_json are written by hand. A typo is
+        // silent until someone wires the filter up and the section empties.
+        assertThat(
+                        strings(
+                                "SELECT DISTINCT code FROM assessment_sections s CROSS JOIN LATERAL"
+                                    + " jsonb_array_elements_text(s.skill_filter_json::jsonb ->"
+                                    + " 'skills') AS f (code) WHERE NOT EXISTS (SELECT 1 FROM skills"
+                                    + " k WHERE k.code = f.code)"))
+                .as("skill codes referenced by a section that do not exist in the catalog")
+                .isEmpty();
+    }
+
+    @Test
     @DisplayName("the seed helper functions do not survive the migration")
     void seedHelpersAreDropped() {
         // They exist only to mirror QuestionContentHasher for the duration of
