@@ -23,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/profile', label: 'My profile', roles: ['ROLE_CANDIDATE'] },
   { to: '/interviews/new', label: 'Start an interview', roles: ['ROLE_CANDIDATE'] },
   { to: '/interviews', label: 'My interviews', roles: ['ROLE_CANDIDATE'] },
+  { to: '/progress', label: 'My progress', roles: ['ROLE_CANDIDATE'] },
   { to: '/practice', label: 'Coding practice', roles: ['ROLE_CANDIDATE'] },
   {
     to: '/questions',

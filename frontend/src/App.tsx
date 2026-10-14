@@ -11,8 +11,10 @@ import InterviewSetupPage from './pages/InterviewSetupPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
+import ProgressPage from './pages/ProgressPage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import ResultPage from './pages/ResultPage';
 import { ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 
 /**
@@ -52,6 +54,8 @@ export default function App() {
             path="/interviews/:id/review"
             element={<InterviewReviewPage />}
           />
+          <Route path="/results/:id" element={<ResultPage />} />
+          <Route path="/progress" element={<ProgressPage />} />
         </Route>
       </Route>
     </Routes>

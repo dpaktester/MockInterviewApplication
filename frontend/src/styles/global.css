@@ -856,3 +856,24 @@ pre {
   letter-spacing: 0.04em;
   color: var(--nrp-color-text-muted);
 }
+
+/* ------------------------------------------------------------------ */
+/* Results and progress                                                 */
+/* ------------------------------------------------------------------ */
+
+.nrp-chart {
+  background: var(--nrp-color-surface);
+  border: 1px solid var(--nrp-color-border);
+  border-radius: 8px;
+  padding: 1rem 0.5rem 0.5rem;
+}
+
+.nrp-page details summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+
+.nrp-page details[open] summary {
+  margin-bottom: 0.5rem;
+}

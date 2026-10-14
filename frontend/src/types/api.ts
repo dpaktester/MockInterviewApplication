@@ -506,3 +506,105 @@ export interface Submission {
   /** Public cases only; hidden cases are reduced to the counts above. */
   results: ExecutionResult[];
 }
+
+/* ------------------------------------------------------------------ */
+/* Results                                                              */
+/* ------------------------------------------------------------------ */
+
+export type ReadinessLevel =
+  | 'NOT_READY'
+  | 'DEVELOPING'
+  | 'APPROACHING'
+  | 'READY'
+  | 'STRONG';
+
+export interface SectionScore {
+  section: SectionType | string;
+  selected: boolean;
+  score?: string | number | null;
+  maxScore?: string | number | null;
+  percentage?: string | number | null;
+  configuredWeight?: string | number | null;
+  normalizedWeight?: string | number | null;
+  weightedContribution?: string | number | null;
+}
+
+export interface SkillScore {
+  skillId: string;
+  skillName: string;
+  score?: string | number | null;
+  maxScore?: string | number | null;
+  percentage?: string | number | null;
+  questionsAttempted: number;
+  questionsCorrect: number;
+}
+
+export interface BucketScore {
+  label: string;
+  score?: string | number | null;
+  maxScore?: string | number | null;
+  percentage?: string | number | null;
+  questionsAttempted: number;
+  questionsCorrect: number;
+}
+
+export interface PracticeSuggestion {
+  questionId: string;
+  publicRef: string;
+  questionText: string;
+  skill?: string | null;
+  topic?: string | null;
+  difficulty?: string | null;
+  reason?: string | null;
+}
+
+/** One line of the "how this score was reached" breakdown. */
+export interface CalculationStep {
+  label: string;
+  formula: string;
+  result: string;
+  note?: string | null;
+}
+
+export interface Result {
+  resultId: string;
+  sessionId: string;
+  sessionTitle: string;
+  sessionStatus: SessionStatus | string;
+  overallScore?: string | number | null;
+  overallPercentage?: string | number | null;
+  readinessLevel?: ReadinessLevel | string | null;
+  readinessLabel?: string | null;
+  readinessGuidance?: string | null;
+  objective: SectionScore;
+  coding: SectionScore;
+  behavioral: SectionScore;
+  codingTestPassRate?: string | number | null;
+  codeQualityFeedback: string[];
+  totalTimeSeconds: number;
+  questionsAttempted: number;
+  questionsTotal: number;
+  skillScores: SkillScore[];
+  topicScores: BucketScore[];
+  difficultyScores: BucketScore[];
+  strengths: string[];
+  improvementAreas: string[];
+  recommendedTopics: string[];
+  suggestedPractice: PracticeSuggestion[];
+  calculation: CalculationStep[];
+  /** True when a free-text section still needs a human reviewer. */
+  requiresHumanReview: boolean;
+  computedAt: string;
+  disclaimer: string;
+}
+
+export interface ProgressPoint {
+  sessionId: string;
+  title: string;
+  completedAt: string;
+  overallPercentage?: string | number | null;
+  objectivePercentage?: string | number | null;
+  codingPercentage?: string | number | null;
+  behavioralPercentage?: string | number | null;
+  readinessLevel?: ReadinessLevel | string | null;
+}
