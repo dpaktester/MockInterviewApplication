@@ -96,7 +96,13 @@ try {
     # Fail loudly rather than shipping a stale archive.
     if (Test-Path $OutputPath) { Remove-Item -LiteralPath $OutputPath -Force }
 
-    Compress-Archive -Path (Join-Path $stagingRoot '*') -DestinationPath $OutputPath -CompressionLevel Optimal
+    # Compress-Archive opens every staged file with a share mode that an
+    # on-access virus scanner can lose a race with, which fails the whole
+    # archive over one transiently locked file. ZipFile reads the tree in one
+    # pass and is also several times faster on a few hundred files.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::CreateFromDirectory(
+        $stagingRoot, $OutputPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
     if (-not (Test-Path $OutputPath)) {
         throw "Archive was not created at $OutputPath"
