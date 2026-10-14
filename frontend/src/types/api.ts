@@ -956,3 +956,89 @@ export interface UpdateUserInput {
   roles?: RoleCode[];
   organizationId?: string;
 }
+
+/* ------------------------------------------------------------------ *
+ * Documents: resumes and job descriptions
+ * ------------------------------------------------------------------ */
+
+export type ParseStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'UNSUPPORTED';
+
+export type JobDescriptionSource = 'TEXT' | 'PDF' | 'DOCX';
+
+/** One skill the resume parser proposes, with the evidence that produced it. */
+export interface ParsedSkill {
+  id: string;
+  skillId: string | null;
+  skillName: string | null;
+  rawLabel: string;
+  confidence: string;
+  evidenceSnippet: string | null;
+  confirmed: boolean;
+  rejected: boolean;
+}
+
+export interface Resume {
+  id: string;
+  originalFilename: string;
+  contentType: string;
+  sizeBytes: number;
+  parseStatus: ParseStatus;
+  parseError: string | null;
+  detectedExperienceMonths: number | null;
+  parsedAt: string | null;
+  uploadedAt: string;
+  /** Detail view only; the list endpoint omits it. */
+  extractedText: string | null;
+  /** Detail view only. */
+  skills: ParsedSkill[] | null;
+}
+
+export interface ConfirmSkillsInput {
+  confirmedIds: string[];
+  rejectedIds: string[];
+}
+
+export interface MatchedSkill {
+  id: string;
+  skillId: string | null;
+  skillName: string | null;
+  rawLabel: string;
+  importance: SkillImportance;
+  confidence: string;
+  confirmed: boolean;
+}
+
+export interface JobDescription {
+  id: string;
+  title: string;
+  company: string | null;
+  sourceType: JobDescriptionSource;
+  parseStatus: ParseStatus;
+  parseError: string | null;
+  jobRoleId: string | null;
+  jobRoleTitle: string | null;
+  minExperienceMonths: number | null;
+  maxExperienceMonths: number | null;
+  shared: boolean;
+  owned: boolean;
+  createdAt: string;
+  /** Detail view only. */
+  rawText: string | null;
+  /** Detail view only. */
+  skills: MatchedSkill[] | null;
+}
+
+export interface JobDescriptionInput {
+  title: string;
+  company?: string;
+  rawText: string;
+  jobRoleId?: string;
+  minExperienceMonths?: number;
+  maxExperienceMonths?: number;
+  shared?: boolean;
+}

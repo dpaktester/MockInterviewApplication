@@ -14,15 +14,20 @@ import InterviewListPage from './pages/InterviewListPage';
 import InterviewReviewPage from './pages/InterviewReviewPage';
 import InterviewRunnerPage from './pages/InterviewRunnerPage';
 import InterviewSetupPage from './pages/InterviewSetupPage';
+import JobDescriptionPage from './pages/JobDescriptionPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
+import PracticePage from './pages/PracticePage';
 import ProfilePage from './pages/ProfilePage';
 import ProgressPage from './pages/ProgressPage';
+import QuestionBankPage from './pages/QuestionBankPage';
 import RecruiterCandidatesPage from './pages/RecruiterCandidatesPage';
 import RecruiterQueuePage from './pages/RecruiterQueuePage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ResultPage from './pages/ResultPage';
+import ResumePage from './pages/ResumePage';
+import SkillBrowserPage from './pages/SkillBrowserPage';
 import RecruiterSessionPage from './pages/RecruiterSessionPage';
 import { ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 
@@ -54,6 +59,10 @@ export default function App() {
               queue, so this route is not candidate-only; the server decides
               who may read a given session. */}
           <Route path="/results/:id" element={<ResultPage />} />
+          {/* Both candidates and recruiters work with job descriptions and
+              browse the taxonomy; the server scopes what each may see. */}
+          <Route path="/job-descriptions" element={<JobDescriptionPage />} />
+          <Route path="/skills" element={<SkillBrowserPage />} />
         </Route>
       </Route>
 
@@ -68,6 +77,16 @@ export default function App() {
             element={<InterviewReviewPage />}
           />
           <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/practice" element={<PracticePage />} />
+          <Route path="/resume" element={<ResumePage />} />
+        </Route>
+      </Route>
+
+      {/* Question authoring. Deliberately excludes ROLE_RECRUITER: an
+          interviewer must not write the questions they later grade. */}
+      <Route element={<RequireAuth roles={['ROLE_CANDIDATE', 'ROLE_ADMIN']} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/questions" element={<QuestionBankPage />} />
         </Route>
       </Route>
 
