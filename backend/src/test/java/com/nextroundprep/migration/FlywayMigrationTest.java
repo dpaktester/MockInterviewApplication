@@ -2,12 +2,14 @@ package com.nextroundprep.migration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.nextroundprep.question.service.QuestionContentHasher;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.output.MigrateResult;
@@ -194,9 +196,166 @@ class FlywayMigrationTest {
     }
 
     @Test
+    @DisplayName("the sample question bank is approved, typed and option-complete")
+    void sampleQuestionsSeeded() {
+        assertThat(count("questions")).isGreaterThanOrEqualTo(60);
+        assertThat(count("questions WHERE review_status <> 'APPROVED'"))
+                .as("a seeded question that is not approved is invisible to the selection engine")
+                .isZero();
+
+        // An MCQ with no options, or with no correct option, is unanswerable
+        // and unscoreable. Both are silent failures at runtime.
+        assertThat(
+                        strings(
+                                "SELECT q.public_ref FROM questions q WHERE q.question_type IN"
+                                    + " ('MCQ_SINGLE','MCQ_MULTI','TRUE_FALSE') AND NOT EXISTS"
+                                    + " (SELECT 1 FROM question_options o WHERE o.question_id ="
+                                    + " q.id AND o.is_correct)"))
+                .as("choice questions with no correct option")
+                .isEmpty();
+        assertThat(
+                        strings(
+                                "SELECT q.public_ref FROM questions q JOIN question_options o ON"
+                                    + " o.question_id = q.id WHERE q.question_type = 'MCQ_SINGLE'"
+                                    + " AND o.is_correct GROUP BY q.public_ref HAVING count(*) > 1"))
+                .as("single-answer questions with more than one correct option")
+                .isEmpty();
+
+        // Behavioral answers cannot be auto-scored, so one without a rubric
+        // leaves the reviewer a free-text box and nothing to mark against.
+        assertThat(
+                        strings(
+                                "SELECT q.public_ref FROM questions q WHERE q.question_type IN"
+                                    + " ('BEHAVIORAL','SITUATIONAL','LEADERSHIP_SCENARIO') AND NOT"
+                                    + " EXISTS (SELECT 1 FROM question_behavioral_rubrics b WHERE"
+                                    + " b.question_id = q.id)"))
+                .as("behavioral questions with no rubric attached")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("seeded content hashes match QuestionContentHasher exactly")
+    void seededHashesMatchTheApplicationHasher() {
+        // The seed computes content_hash and normalized_text in SQL because
+        // the columns are NOT NULL and uniquely indexed. If that SQL drifts
+        // from the Java, nothing fails loudly: the application simply stops
+        // recognising a seeded question as a duplicate of itself, and an
+        // administrator can re-add it by hand. This is the test that pins the
+        // two implementations together.
+        QuestionContentHasher hasher = new QuestionContentHasher();
+
+        List<String> rows =
+                strings(
+                        "SELECT q.public_ref || '|' || q.primary_skill_id || '|' || q.content_hash"
+                            + " || '|' || q.normalized_text || '|' || q.question_text FROM"
+                            + " questions q");
+
+        assertThat(rows).isNotEmpty();
+        for (String row : rows) {
+            String[] parts = row.split("\\|", 5);
+            String publicRef = parts[0];
+            UUID skillId = UUID.fromString(parts[1]);
+            String storedHash = parts[2];
+            String storedNormalized = parts[3];
+            String questionText = parts[4];
+
+            assertThat(storedNormalized)
+                    .as("normalized_text for %s", publicRef)
+                    .isEqualTo(hasher.normalize(questionText));
+            assertThat(storedHash)
+                    .as("content_hash for %s", publicRef)
+                    .isEqualTo(hasher.hash(skillId, questionText));
+        }
+    }
+
+    @Test
+    @DisplayName("the seed helper functions do not survive the migration")
+    void seedHelpersAreDropped() {
+        // They exist only to mirror QuestionContentHasher for the duration of
+        // one migration. Left behind, they are a second definition of the
+        // duplicate rule for someone to find later and trust.
+        assertThat(
+                        strings(
+                                "SELECT proname FROM pg_proc WHERE proname LIKE 'nrp_seed_%'"))
+                .isEmpty();
+    }
+
+    @Test
     @DisplayName("default application settings are present")
     void settingsSeeded() {
         assertThat(count("application_settings")).isPositive();
+    }
+
+    @Test
+    @DisplayName("the four demo accounts exist, one role each")
+    void demoAccountsSeeded() {
+        assertThat(strings("SELECT email FROM users ORDER BY email"))
+                .containsExactly(
+                        "admin@nextroundprep.dev",
+                        "candidate@nextroundprep.dev",
+                        "manager@nextroundprep.dev",
+                        "recruiter@nextroundprep.dev");
+
+        assertThat(
+                        strings(
+                                "SELECT u.email || '=' || r.code FROM users u JOIN user_roles ur"
+                                    + " ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id"
+                                    + " ORDER BY u.email"))
+                .containsExactly(
+                        "admin@nextroundprep.dev=ROLE_ADMIN",
+                        "candidate@nextroundprep.dev=ROLE_CANDIDATE",
+                        "manager@nextroundprep.dev=ROLE_ORG_MANAGER",
+                        "recruiter@nextroundprep.dev=ROLE_RECRUITER");
+    }
+
+    @Test
+    @DisplayName("demo passwords are BCrypt at the cost the application uses")
+    void demoPasswordsUseTheConfiguredCost() {
+        // A hash at a different cost would still authenticate, so a mismatch
+        // here is invisible at runtime and silently weakens the demo away
+        // from the production setting in SecurityConfig.
+        assertThat(count("users WHERE password_hash NOT LIKE '$2a$12$%'")).isZero();
+    }
+
+    @Test
+    @DisplayName("the demo admin has no home organisation")
+    void demoAdminIsCrossOrganisation() {
+        // Platform administration is cross-organisation (spec 16). Giving the
+        // admin a home organisation is the easiest way to write an
+        // authorisation bug that only appears once a second org exists.
+        assertThat(
+                        count(
+                                "users WHERE email = 'admin@nextroundprep.dev' AND organization_id"
+                                        + " IS NOT NULL"))
+                .isZero();
+        assertThat(
+                        count(
+                                "users WHERE email <> 'admin@nextroundprep.dev' AND"
+                                        + " organization_id IS NULL"))
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("the demo candidate's experience sits inside a band, not on a seam")
+    void demoCandidateAvoidsBandBoundaries() {
+        // A fixture sitting exactly on a boundary would make a genuine
+        // off-by-one in band selection look like correct behaviour.
+        long months =
+                number(
+                        "SELECT p.total_experience_months FROM candidate_profiles p JOIN users u ON"
+                            + " u.id = p.user_id WHERE u.email = 'candidate@nextroundprep.dev'");
+
+        assertThat(count("experience_bands WHERE min_months = " + months)).isZero();
+        assertThat(count("experience_bands WHERE max_months = " + months)).isZero();
+        assertThat(
+                        count(
+                                "experience_bands WHERE min_months <= "
+                                        + months
+                                        + " AND (max_months IS NULL OR max_months > "
+                                        + months
+                                        + ")"))
+                .as("the demo candidate must fall in exactly one band")
+                .isEqualTo(1);
     }
 
     private static long count(String fromClause) {
