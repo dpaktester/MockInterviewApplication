@@ -23,6 +23,11 @@ import com.nextroundprep.catalog.repository.JobFamilyRepository;
 import com.nextroundprep.catalog.repository.JobRoleRepository;
 import com.nextroundprep.catalog.repository.SkillCategoryRepository;
 import com.nextroundprep.catalog.repository.SkillRepository;
+import com.nextroundprep.coding.entity.ChallengeKind;
+import com.nextroundprep.coding.entity.CodeLanguage;
+import com.nextroundprep.coding.entity.CodingChallenge;
+import com.nextroundprep.coding.entity.CodingChallengeLanguage;
+import com.nextroundprep.coding.repository.CodingChallengeRepository;
 import com.nextroundprep.question.entity.Difficulty;
 import com.nextroundprep.question.entity.Question;
 import com.nextroundprep.question.entity.QuestionOption;
@@ -61,6 +66,7 @@ class AssessmentFlowTest extends AbstractWebTest {
     @Autowired private JobFamilyRepository jobFamilyRepository;
     @Autowired private JobRoleRepository jobRoleRepository;
     @Autowired private QuestionRepository questionRepository;
+    @Autowired private CodingChallengeRepository codingChallengeRepository;
     @Autowired private QuestionSelectionEngine selectionEngine;
 
     private Skill java;
@@ -327,6 +333,50 @@ class AssessmentFlowTest extends AbstractWebTest {
     }
 
     @Test
+    @DisplayName("a coding question carries the challenge id; an objective one does not")
+    void codingQuestionCarriesItsChallengeId() throws Exception {
+        CodingChallenge challenge = codingChallenge();
+
+        MvcResult created =
+                mockMvc.perform(
+                                post("/api/v1/assessments")
+                                        .with(as(candidate))
+                                        .contentType("application/json")
+                                        .content(
+                                                json(
+                                                        config(
+                                                                List.of(
+                                                                        SectionType.OBJECTIVE,
+                                                                        SectionType.CODING),
+                                                                45))))
+                        .andExpect(status().isCreated())
+                        .andReturn();
+        UUID sessionId =
+                UUID.fromString(
+                        objectMapper
+                                .readTree(created.getResponse().getContentAsString())
+                                .get("id")
+                                .asText());
+        mockMvc.perform(post("/api/v1/assessments/" + sessionId + "/start").with(as(candidate)))
+                .andExpect(status().isOk());
+
+        List<JsonNode> served = allQuestions(sessionId);
+        List<JsonNode> coding =
+                served.stream()
+                        .filter(q -> "CODING_CHALLENGE".equals(q.get("questionType").asText()))
+                        .toList();
+
+        assertThat(coding).isNotEmpty();
+        assertThat(coding)
+                .allSatisfy(
+                        q ->
+                                assertThat(q.get("codingChallengeId").asText())
+                                        .isEqualTo(challenge.getId().toString()));
+        assertThat(served.stream().filter(q -> !coding.contains(q)))
+                .allSatisfy(q -> assertThat(q.hasNonNull("codingChallengeId")).isFalse());
+    }
+
+    @Test
     @DisplayName("another candidate's interview reports as missing, not forbidden")
     void othersInterviewIsNotEnumerable() throws Exception {
         UUID sessionId = createSession();
@@ -574,6 +624,36 @@ class AssessmentFlowTest extends AbstractWebTest {
                                                 new SaveAnswerRequest(
                                                         null, null, List.of(optionId), 20, false))))
                 .andExpect(status().isOk());
+    }
+
+    /** An approved, servable coding question with its challenge attached. */
+    private CodingChallenge codingChallenge() {
+        Question question =
+                new Question(
+                        "Q-CODE-SERVED",
+                        "Reverse a linked list in place",
+                        QuestionType.CODING_CHALLENGE,
+                        java);
+        question.setDifficulty(Difficulty.MEDIUM);
+        question.setReviewStatus(ReviewStatus.APPROVED);
+        question.setActive(true);
+        question.setMaxScore(BigDecimal.TEN);
+        question.setMinExperienceMonths(0);
+        question.setEstimatedTimeSeconds(900);
+        question.setNormalizedText("reverse a linked list in place");
+        question.setContentHash(UUID.randomUUID().toString());
+        questionRepository.save(question);
+
+        CodingChallenge challenge =
+                new CodingChallenge(question, "Reverse the list without allocating a new one.");
+        challenge.setChallengeKind(ChallengeKind.ALGORITHM);
+        challenge.setTimeLimitMs(30_000);
+        challenge.setMemoryLimitMb(256);
+        CodingChallengeLanguage language =
+                new CodingChallengeLanguage(challenge, CodeLanguage.JAVA, "class Main { }");
+        language.setEnabled(true);
+        challenge.addLanguage(language);
+        return codingChallengeRepository.save(challenge);
     }
 
     /** An approved, servable MCQ with option A as the correct answer. */

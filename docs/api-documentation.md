@@ -236,6 +236,11 @@ Notes:
 - Expiry is evaluated lazily on access, so a stale session transitions to
   `EXPIRED` the next time it is touched.
 - Another candidate's session returns `404`, so ids cannot be probed.
+- A served question carries `codingChallengeId` when its type is a coding
+  type (`CODING_CHALLENGE`, `DEBUGGING`, `SQL_QUERY`), and omits it
+  otherwise. It is the handle the IDE passes to
+  `/api/v1/coding/challenges/{id}`; the served question deliberately never
+  exposes the underlying question id.
 
 ---
 

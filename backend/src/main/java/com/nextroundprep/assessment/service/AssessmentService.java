@@ -27,6 +27,7 @@ import com.nextroundprep.catalog.entity.JobRole;
 import com.nextroundprep.catalog.entity.Skill;
 import com.nextroundprep.catalog.repository.JobRoleRepository;
 import com.nextroundprep.catalog.repository.SkillRepository;
+import com.nextroundprep.coding.repository.CodingChallengeRepository;
 import com.nextroundprep.common.dto.PageResponse;
 import com.nextroundprep.common.exception.ConflictException;
 import com.nextroundprep.common.exception.NotFoundException;
@@ -87,6 +88,7 @@ public class AssessmentService {
     private final CandidateProfileRepository profiles;
     private final ResumeRepository resumes;
     private final JobDescriptionRepository jobDescriptions;
+    private final CodingChallengeRepository codingChallenges;
     private final ObjectMapper objectMapper;
 
     public AssessmentService(
@@ -101,6 +103,7 @@ public class AssessmentService {
             CandidateProfileRepository profiles,
             ResumeRepository resumes,
             JobDescriptionRepository jobDescriptions,
+            CodingChallengeRepository codingChallenges,
             ObjectMapper objectMapper) {
         this.sessions = sessions;
         this.assessmentQuestions = assessmentQuestions;
@@ -113,6 +116,7 @@ public class AssessmentService {
         this.profiles = profiles;
         this.resumes = resumes;
         this.jobDescriptions = jobDescriptions;
+        this.codingChallenges = codingChallenges;
         this.objectMapper = objectMapper;
     }
 
@@ -411,7 +415,7 @@ public class AssessmentService {
         Map<UUID, CandidateAnswer> byQuestion = answersByQuestion(session.getId());
         List<ServedQuestionResponse> result = new ArrayList<>();
         for (AssessmentQuestion served : assessmentQuestions.findBySessionId(session.getId())) {
-            result.add(ServedQuestionResponse.from(served, byQuestion.get(served.getId())));
+            result.add(served(served, byQuestion.get(served.getId())));
         }
         return result;
     }
@@ -422,8 +426,26 @@ public class AssessmentService {
         AssessmentSession session = requireOwned(principal, sessionId);
         requireStarted(session);
         AssessmentQuestion served = requireServed(session, assessmentQuestionId);
-        return ServedQuestionResponse.from(
-                served, answers.findByAssessmentQuestionId(served.getId()).orElse(null));
+        return served(served, answers.findByAssessmentQuestionId(served.getId()).orElse(null));
+    }
+
+    /**
+     * Builds the candidate-safe view, attaching the coding challenge id when
+     * the question has one.
+     *
+     * <p>The lookup is per question rather than batched because only coding
+     * questions trigger it, and an interview holds a handful of those at
+     * most; a join on every served question would cost more than it saves.
+     */
+    private ServedQuestionResponse served(AssessmentQuestion question, CandidateAnswer answer) {
+        UUID challengeId =
+                question.getQuestion().getQuestionType().isCoding()
+                        ? codingChallenges
+                                .findByQuestionId(question.getQuestion().getId())
+                                .map(challenge -> challenge.getId())
+                                .orElse(null)
+                        : null;
+        return ServedQuestionResponse.from(question, answer, challengeId);
     }
 
     /** The next unanswered question, or empty when the candidate is done. */
@@ -435,7 +457,7 @@ public class AssessmentService {
         return assessmentQuestions.findBySessionId(session.getId()).stream()
                 .filter(q -> q.getStatus() != AssessmentQuestionStatus.ANSWERED)
                 .findFirst()
-                .map(q -> ServedQuestionResponse.from(q, byQuestion.get(q.getId())));
+                .map(q -> served(q, byQuestion.get(q.getId())));
     }
 
     /**
@@ -483,7 +505,7 @@ public class AssessmentService {
                             : AssessmentQuestionStatus.PENDING);
         }
         assessmentQuestions.save(served);
-        return ServedQuestionResponse.from(served, answer);
+        return served(served, answer);
     }
 
     private List<QuestionOption> resolveOptions(Question question, SaveAnswerRequest request) {
@@ -511,8 +533,7 @@ public class AssessmentService {
         AssessmentQuestion served = requireServed(session, assessmentQuestionId);
         served.setStatus(AssessmentQuestionStatus.SKIPPED);
         assessmentQuestions.save(served);
-        return ServedQuestionResponse.from(
-                served, answers.findByAssessmentQuestionId(served.getId()).orElse(null));
+        return served(served, answers.findByAssessmentQuestionId(served.getId()).orElse(null));
     }
 
     /** The review grid: what has been answered, flagged or left alone. */

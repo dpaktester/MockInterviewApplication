@@ -37,7 +37,19 @@ public record ServedQuestionResponse(
         int estimatedTimeSeconds,
         AssessmentQuestionStatus status,
         List<ServedOption> options,
-        SavedAnswer savedAnswer) {
+        SavedAnswer savedAnswer,
+        /**
+         * The coding challenge to open in the IDE, for a question that has
+         * one.
+         *
+         * <p>Carried here rather than looked up by the client: the served
+         * question deliberately does not expose the underlying question id,
+         * so without this the runner would have no way to reach
+         * {@code /coding/challenges/{id}} at all. It is an identifier only —
+         * the challenge endpoint still decides what the candidate may see,
+         * and hidden test cases never travel either way.
+         */
+        UUID codingChallengeId) {
 
     /** An option with no {@code correct} flag. */
     public record ServedOption(UUID id, String label, String text, int displayOrder) {}
@@ -50,6 +62,11 @@ public record ServedQuestionResponse(
             int timeSpentSeconds) {}
 
     public static ServedQuestionResponse from(AssessmentQuestion served, CandidateAnswer answer) {
+        return from(served, answer, null);
+    }
+
+    public static ServedQuestionResponse from(
+            AssessmentQuestion served, CandidateAnswer answer, UUID codingChallengeId) {
         Question question = served.getQuestion();
         List<ServedOption> options = new ArrayList<>();
         List<QuestionOption> source = new ArrayList<>(question.getOptions());
@@ -86,6 +103,7 @@ public record ServedQuestionResponse(
                 question.getEstimatedTimeSeconds(),
                 served.getStatus(),
                 options,
-                saved);
+                saved,
+                codingChallengeId);
     }
 }
