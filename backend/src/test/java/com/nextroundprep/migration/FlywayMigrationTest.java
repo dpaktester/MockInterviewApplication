@@ -269,6 +269,62 @@ class FlywayMigrationTest {
     }
 
     @Test
+    @DisplayName("every seeded coding challenge is runnable and gradeable")
+    void codingChallengesSeeded() {
+        assertThat(count("coding_challenges")).isGreaterThanOrEqualTo(10);
+
+        // A challenge with no enabled language cannot be opened in the IDE,
+        // and one with no hidden test case is graded entirely on the examples
+        // printed next to the editor.
+        assertThat(
+                        strings(
+                                "SELECT q.public_ref FROM coding_challenges c JOIN questions q ON"
+                                    + " q.id = c.question_id WHERE NOT EXISTS (SELECT 1 FROM"
+                                    + " coding_challenge_languages l WHERE l.coding_challenge_id ="
+                                    + " c.id AND l.enabled)"))
+                .as("coding challenges with no enabled language")
+                .isEmpty();
+        assertThat(
+                        strings(
+                                "SELECT q.public_ref FROM coding_challenges c JOIN questions q ON"
+                                    + " q.id = c.question_id WHERE NOT EXISTS (SELECT 1 FROM"
+                                    + " coding_test_cases t WHERE t.coding_challenge_id = c.id AND"
+                                    + " t.visibility = 'HIDDEN')"))
+                .as("coding challenges with no hidden test case")
+                .isEmpty();
+        assertThat(
+                        strings(
+                                "SELECT q.public_ref FROM coding_challenges c JOIN questions q ON"
+                                    + " q.id = c.question_id WHERE NOT EXISTS (SELECT 1 FROM"
+                                    + " coding_test_cases t WHERE t.coding_challenge_id = c.id AND"
+                                    + " t.visibility = 'PUBLIC')"))
+                .as("coding challenges with no visible example")
+                .isEmpty();
+
+        // A SQL challenge without its scratch schema has nothing to run
+        // against; a non-SQL challenge carrying one is a copy-paste mistake.
+        assertThat(
+                        strings(
+                                "SELECT q.public_ref FROM coding_challenges c JOIN questions q ON"
+                                    + " q.id = c.question_id WHERE (c.challenge_kind = 'SQL') <>"
+                                    + " (c.sql_schema_setup IS NOT NULL)"))
+                .as("SQL schema setup present exactly on the SQL challenges")
+                .isEmpty();
+
+        // Starter code that already solves the problem would be scored as the
+        // candidate's work.
+        assertThat(
+                        strings(
+                                "SELECT l.language FROM coding_challenge_languages l WHERE"
+                                    + " l.starter_code IS NULL OR length(btrim(l.starter_code)) ="
+                                    + " 0"))
+                .as("offered languages with no starter code")
+                .isEmpty();
+
+        assertThat(count("reference_solutions")).isGreaterThanOrEqualTo(10);
+    }
+
+    @Test
     @DisplayName("the seed helper functions do not survive the migration")
     void seedHelpersAreDropped() {
         // They exist only to mirror QuestionContentHasher for the duration of
