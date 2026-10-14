@@ -57,10 +57,18 @@ a contract.
 
 ## Coverage
 
-| Spec file             | Covers                                                        |
-| --------------------- | ------------------------------------------------------------- |
-| `smoke.spec.ts`       | Stack is up: SPA served, SPA fallback, health endpoints, unauthenticated access rejected |
+| Spec file                  | Covers                                                        |
+| -------------------------- | ------------------------------------------------------------- |
+| `smoke.spec.ts`            | Stack is up: SPA served, SPA fallback, health endpoints, unauthenticated access rejected |
+| `auth.spec.ts`             | Registration (including password mismatch), login, bad password, sign-out |
+| `interview.spec.ts`        | Candidate onboarding, interview configuration wizard, objective assessment, submission, result dashboard, progress history |
+| `admin-questions.spec.ts`  | Question bank browsing and filters, review queue, reject-needs-a-reason, dry-run import, candidate-authored question starts as `DRAFT` |
+| `authorization.spec.ts`    | Anonymous redirect, candidate and recruiter blocked from `/admin`, recruiter cannot author or import questions (UI and API), tampered/missing tokens, foreign session masked as 404 |
 
-Further flows (registration and login, profile setup, interview
-configuration, objective assessment, coding workspace, results, recruiter and
-admin dashboards) are added as those features land.
+The coding-IDE test in `interview.spec.ts` is skipped unless the isolated
+runner is up; enable it with `E2E_RUNNER_ENABLED=1` once
+`code-runner/docker-compose.runner.yml` is running, because Run/Submit
+otherwise returns "execution runner not configured" by design.
+
+`npm run typecheck` compiles the specs without a running stack, which is the
+only check that can be made when Docker is unavailable.

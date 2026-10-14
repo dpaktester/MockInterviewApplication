@@ -44,14 +44,24 @@ interface — no other code changes.
 
 ## Enabling the runner
 
-1. Start the runner stack:
+1. Set the runner stack's own variables in the root `.env` (they are listed
+   in `.env.example` under "code-runner/docker-compose.runner.yml only"):
+
+   ```dotenv
+   RUNNER_API_PORT=2358
+   JUDGE0_AUTHN_TOKEN=<a long random secret>
+   RUNNER_DB_PASSWORD=<a long random secret>
+   RUNNER_REDIS_PASSWORD=<a long random secret>
+   ```
+
+2. Start the runner stack:
 
    ```bash
    cd code-runner
-   docker compose -f docker-compose.runner.yml up -d
+   docker compose --env-file ../.env -f docker-compose.runner.yml up -d
    ```
 
-2. Set the following in the root `.env` and restart the backend:
+3. Set the following in the root `.env` and restart the backend:
 
    ```dotenv
    NRP_RUNNER_ENABLED=true
@@ -60,7 +70,7 @@ interface — no other code changes.
    NRP_RUNNER_TIMEOUT_SECONDS=20
    ```
 
-3. Confirm the backend reports the runner as available:
+4. Confirm the backend reports the runner as available:
 
    ```bash
    curl -fsS http://localhost:8080/actuator/health/codeRunner
