@@ -141,6 +141,9 @@ nrp:
 
   rate-limit:
     enabled: ${NRP_RATE_LIMIT_ENABLED:true}
+    # Only enable behind a proxy that overwrites the header (the compose stack
+    # does); otherwise a forged header defeats the limit entirely.
+    trust-forwarded-for: ${NRP_RATE_LIMIT_TRUST_FORWARDED_FOR:false}
     auth-requests-per-minute: ${NRP_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE:10}
     api-requests-per-minute: ${NRP_RATE_LIMIT_API_REQUESTS_PER_MINUTE:300}
     code-run-per-minute: ${NRP_RATE_LIMIT_CODE_RUN_PER_MINUTE:12}

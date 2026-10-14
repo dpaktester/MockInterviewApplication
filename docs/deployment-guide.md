@@ -44,8 +44,17 @@ Required in every environment:
 | Variable                   | Notes                                                    |
 | -------------------------- | -------------------------------------------------------- |
 | `NRP_JWT_SECRET`           | **≥ 32 characters**, high entropy. The stack refuses to start without it. |
-| `NRP_DB_PASSWORD`          | Database password                                         |
+| `NRP_DB_PASSWORD`          | Database password. Compose itself refuses to start without it — there is no default. |
 | `NRP_CORS_ALLOWED_ORIGINS` | Exact origins. Required in `prod`; `*` is rejected.       |
+
+Notable optional variables:
+
+| Variable                             | Default     | Notes                                                                 |
+| ------------------------------------ | ----------- | --------------------------------------------------------------------- |
+| `NRP_SEED_DEMO_DATA`                 | `false`     | Demo accounts with published passwords. The dev overlay forces it on. |
+| `NRP_FRONTEND_BIND`                  | `127.0.0.1` | Interface the frontend port binds to in the base stack.               |
+| `NRP_FRONTEND_PORT`                  | `8081`      | Published frontend port.                                              |
+| `NRP_RATE_LIMIT_TRUST_FORWARDED_FOR` | `false`     | Set true only behind a proxy that overwrites `X-Forwarded-For`.       |
 
 Generate a secret:
 

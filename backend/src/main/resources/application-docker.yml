@@ -10,7 +10,7 @@ spring:
 
 nrp:
   seed:
-    demo-data: ${NRP_SEED_DEMO_DATA:true}
+    demo-data: ${NRP_SEED_DEMO_DATA:false}
 
 logging:
   level:

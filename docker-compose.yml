@@ -7,6 +7,10 @@
 #
 # PostgreSQL is intentionally NOT published to the host here. The dev overlay
 # publishes it for tooling; the prod overlay keeps it internal.
+#
+# The base stack is fail-safe: NRP_DB_PASSWORD must be supplied, demo seed
+# data is OFF, and the frontend binds to loopback. The dev overlay relaxes
+# all three.
 
 name: next-round-prep
 
@@ -18,7 +22,7 @@ services:
     environment:
       POSTGRES_DB: ${NRP_DB_NAME:-nextroundprep}
       POSTGRES_USER: ${NRP_DB_USER:-nrp}
-      POSTGRES_PASSWORD: ${NRP_DB_PASSWORD:-nrp_dev_password}
+      POSTGRES_PASSWORD: ${NRP_DB_PASSWORD:?NRP_DB_PASSWORD must be set - see .env.example}
       # Scrypt password hashing and a stricter default auth method.
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
     volumes:
@@ -48,12 +52,15 @@ services:
       NRP_DB_PORT: "5432"
       NRP_DB_NAME: ${NRP_DB_NAME:-nextroundprep}
       NRP_DB_USER: ${NRP_DB_USER:-nrp}
-      NRP_DB_PASSWORD: ${NRP_DB_PASSWORD:-nrp_dev_password}
+      NRP_DB_PASSWORD: ${NRP_DB_PASSWORD:?NRP_DB_PASSWORD must be set - see .env.example}
       NRP_JWT_SECRET: ${NRP_JWT_SECRET:?NRP_JWT_SECRET must be set - see .env.example}
       NRP_JWT_ACCESS_TOKEN_MINUTES: ${NRP_JWT_ACCESS_TOKEN_MINUTES:-15}
       NRP_JWT_REFRESH_TOKEN_DAYS: ${NRP_JWT_REFRESH_TOKEN_DAYS:-7}
       NRP_CORS_ALLOWED_ORIGINS: ${NRP_CORS_ALLOWED_ORIGINS:-http://localhost:8081}
-      NRP_SEED_DEMO_DATA: ${NRP_SEED_DEMO_DATA:-true}
+      # Off by default: the demo accounts have published passwords, so seeding
+      # them is an opt-in development convenience (docker-compose.dev.yml
+      # turns it on), never a default for a stack someone else can reach.
+      NRP_SEED_DEMO_DATA: ${NRP_SEED_DEMO_DATA:-false}
       NRP_RUNNER_ENABLED: ${NRP_RUNNER_ENABLED:-false}
       NRP_RUNNER_BASE_URL: ${NRP_RUNNER_BASE_URL:-}
       NRP_RUNNER_AUTH_TOKEN: ${NRP_RUNNER_AUTH_TOKEN:-}
@@ -78,7 +85,9 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${NRP_FRONTEND_PORT:-8081}:8080"
+      # Loopback by default. Set NRP_FRONTEND_BIND=0.0.0.0 deliberately when
+      # the stack really is meant to be reachable from other machines.
+      - "${NRP_FRONTEND_BIND:-127.0.0.1}:${NRP_FRONTEND_PORT:-8081}:8080"
     networks:
       - nrp-edge
 

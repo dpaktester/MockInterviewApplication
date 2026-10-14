@@ -293,6 +293,34 @@ class ResultsFlowTest extends AbstractWebTest {
     }
 
     @Test
+    @DisplayName("a reviewer outside the session's organisation cannot read or mark the answer")
+    void rubricScoresAreScopedToReadableSessions() throws Exception {
+        UUID sessionId = behavioralSession();
+        answerAll(sessionId, true);
+        submit(sessionId);
+
+        User outsider = createUser("results-outsider@example.com", RoleCode.ROLE_RECRUITER);
+        UUID answerId = answerIds(sessionId).get(0);
+
+        // 404 rather than 403: a 403 would confirm the answer id exists.
+        mockMvc.perform(get("/api/v1/answers/" + answerId + "/rubric-scores").with(as(outsider)))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(
+                        put("/api/v1/answers/" + answerId + "/rubric-scores")
+                                .with(as(outsider))
+                                .contentType("application/json")
+                                .content(
+                                        json(
+                                                new RubricScoreRequest(
+                                                        rubric.getId(),
+                                                        new BigDecimal("5.00"),
+                                                        "Marking a session I cannot see.",
+                                                        null))))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("a candidate cannot force a recomputation")
     void candidateCannotRecompute() throws Exception {
         UUID sessionId = objectiveSession();

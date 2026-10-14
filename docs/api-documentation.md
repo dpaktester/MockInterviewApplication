@@ -637,9 +637,29 @@ are never stored here — they come from environment variables only.
 
 ## Rate limiting
 
-Authentication, code execution and bulk import are rate-limited per user and
-per IP. Exceeding a limit returns `429` with a `Retry-After` header. Limits
-are configurable via `NRP_RATE_LIMIT_*` and can be disabled in tests.
+Every `/api/**` request passes through a fixed-window counter. The caller is
+identified by user id when authenticated and by client address otherwise, so
+one abusive account cannot spend a shared office IP's allowance and changing
+address cannot reset a signed-in caller's count.
+
+| Bucket     | Paths                                          | Default    |
+| ---------- | ---------------------------------------------- | ---------- |
+| `AUTH`     | `/api/v1/auth/**`                              | 10 / min   |
+| `CODE_RUN` | `/api/v1/coding/**/run` and `.../submit`       | 12 / min   |
+| `API`      | everything else under `/api/`                  | 300 / min  |
+
+Exceeding a limit returns `429` with a `Retry-After` header and the standard
+error body (`error: "RATE_LIMITED"`). Limits are configurable via
+`NRP_RATE_LIMIT_*` and disabled in the test profile.
+
+`X-Forwarded-For` is **ignored** unless `NRP_RATE_LIMIT_TRUST_FORWARDED_FOR=true`,
+because a forged header would otherwise let one attacker look like an endless
+stream of new clients. Enable it only when every request arrives through a
+reverse proxy that overwrites the header — which is true of the bundled
+compose stack, where nginx fronts the API.
+
+The counter is in memory and per instance: with several replicas each enforces
+its own share. It is a brute-force and cost control, not an exact quota.
 
 ---
 

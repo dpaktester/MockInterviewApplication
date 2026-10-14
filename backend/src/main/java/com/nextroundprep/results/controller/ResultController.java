@@ -115,8 +115,9 @@ public class ResultController {
 
     @GetMapping("/answers/{answerId}/rubric-scores")
     @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
-    public List<RubricScoreResponse> rubricScores(@PathVariable UUID answerId) {
-        return behavioral.scoresFor(answerId);
+    public List<RubricScoreResponse> rubricScores(
+            @AuthenticationPrincipal AppUserPrincipal principal, @PathVariable UUID answerId) {
+        return behavioral.scoresFor(answerId, principal);
     }
 
     /**
@@ -133,6 +134,6 @@ public class ResultController {
             @Valid @RequestBody RubricScoreRequest request) {
 
         User reviewer = users.getReferenceById(principal.id());
-        return behavioral.score(answerId, request, reviewer);
+        return behavioral.score(answerId, request, reviewer, principal);
     }
 }

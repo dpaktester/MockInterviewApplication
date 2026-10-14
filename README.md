@@ -51,7 +51,7 @@ Docker Compose is the documented startup path.
 ```bash
 cp .env.example .env
 # Edit .env and set at minimum NRP_JWT_SECRET (>= 32 characters) and
-# NRP_DB_PASSWORD. The stack refuses to start without NRP_JWT_SECRET.
+# NRP_DB_PASSWORD. The stack refuses to start without either of them.
 
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
@@ -68,6 +68,13 @@ drop the database volume.
 
 PostgreSQL is **not** published to the host in the base or production stack.
 The development overlay publishes it on `localhost:5432` for tooling only.
+
+The base stack is deliberately fail-safe: it has **no** default database
+password and does **not** load demo data. The development overlay turns
+seeding on (`NRP_SEED_DEMO_DATA=true`) and binds the frontend to all
+interfaces; the base stack binds it to `127.0.0.1` unless you set
+`NRP_FRONTEND_BIND`. Never run the base stack with seeding enabled on a
+reachable host — the demo accounts have published passwords.
 
 ---
 

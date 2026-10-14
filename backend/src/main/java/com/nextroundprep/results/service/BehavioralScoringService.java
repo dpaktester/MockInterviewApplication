@@ -4,6 +4,7 @@ import com.nextroundprep.assessment.entity.CandidateAnswer;
 import com.nextroundprep.assessment.entity.EvaluationSource;
 import com.nextroundprep.assessment.entity.SectionType;
 import com.nextroundprep.assessment.repository.CandidateAnswerRepository;
+import com.nextroundprep.assessment.service.SessionAccessGuard;
 import com.nextroundprep.common.exception.NotFoundException;
 import com.nextroundprep.common.exception.ValidationException;
 import com.nextroundprep.results.dto.RubricResponse;
@@ -13,6 +14,7 @@ import com.nextroundprep.results.entity.BehavioralRubric;
 import com.nextroundprep.results.entity.BehavioralRubricScore;
 import com.nextroundprep.results.repository.BehavioralRubricRepository;
 import com.nextroundprep.results.repository.BehavioralRubricScoreRepository;
+import com.nextroundprep.security.AppUserPrincipal;
 import com.nextroundprep.user.entity.User;
 import java.util.List;
 import java.util.UUID;
@@ -36,14 +38,17 @@ public class BehavioralScoringService {
     private final BehavioralRubricRepository rubrics;
     private final BehavioralRubricScoreRepository scores;
     private final CandidateAnswerRepository answers;
+    private final SessionAccessGuard access;
 
     public BehavioralScoringService(
             BehavioralRubricRepository rubrics,
             BehavioralRubricScoreRepository scores,
-            CandidateAnswerRepository answers) {
+            CandidateAnswerRepository answers,
+            SessionAccessGuard access) {
         this.rubrics = rubrics;
         this.scores = scores;
         this.answers = answers;
+        this.access = access;
     }
 
     @Transactional(readOnly = true)
@@ -54,8 +59,26 @@ public class BehavioralScoringService {
     }
 
     @Transactional(readOnly = true)
-    public List<RubricScoreResponse> scoresFor(UUID answerId) {
+    public List<RubricScoreResponse> scoresFor(UUID answerId, AppUserPrincipal principal) {
+        requireReadableAnswer(answerId, principal);
         return scores.findByAnswerId(answerId).stream().map(this::toResponse).toList();
+    }
+
+    /**
+     * Resolves an answer and proves the caller may read the session it belongs
+     * to.
+     *
+     * <p>Holding an answer id is not authority: a reviewer who once saw a
+     * session must not keep access to it after the candidate leaves their
+     * organisation. The guard answers 404 rather than 403, so an id cannot be
+     * probed for existence either.
+     */
+    private CandidateAnswer requireReadableAnswer(UUID answerId, AppUserPrincipal principal) {
+        CandidateAnswer answer =
+                answers.findById(answerId).orElseThrow(() -> NotFoundException.of("Answer"));
+        UUID sessionId = answer.getAssessmentQuestion().getSection().getSession().getId();
+        access.requireReadable(sessionId, principal);
+        return answer;
     }
 
     /**
@@ -66,9 +89,9 @@ public class BehavioralScoringService {
      * genuinely marked rather than provisional.
      */
     @Transactional
-    public RubricScoreResponse score(UUID answerId, RubricScoreRequest request, User reviewer) {
-        CandidateAnswer answer =
-                answers.findById(answerId).orElseThrow(() -> NotFoundException.of("Answer"));
+    public RubricScoreResponse score(
+            UUID answerId, RubricScoreRequest request, User reviewer, AppUserPrincipal principal) {
+        CandidateAnswer answer = requireReadableAnswer(answerId, principal);
 
         SectionType sectionType = answer.getAssessmentQuestion().getSection().getSectionType();
         if (sectionType != SectionType.BEHAVIORAL) {
