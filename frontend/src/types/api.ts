@@ -847,11 +847,18 @@ export interface ImportError {
   rawRow?: string | null;
 }
 
+export type ImportStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'COMPLETED'
+  | 'COMPLETED_WITH_ERRORS'
+  | 'FAILED';
+
 export interface ImportReport {
   batchId: string;
   filename: string;
   format: 'CSV' | 'JSON';
-  status: string;
+  status: ImportStatus;
   dryRun: boolean;
   totalRows: number;
   importedCount: number;

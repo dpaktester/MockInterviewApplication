@@ -5,6 +5,8 @@ import PublicLayout from './layouts/PublicLayout';
 import AdminAuditPage from './pages/AdminAuditPage';
 import AdminCoveragePage from './pages/AdminCoveragePage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminImportPage from './pages/AdminImportPage';
+import AdminQuestionBankPage from './pages/AdminQuestionBankPage';
 import AdminQuestionReviewPage from './pages/AdminQuestionReviewPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 import AdminUsersPage from './pages/AdminUsersPage';
@@ -107,6 +109,8 @@ export default function App() {
       <Route element={<RequireAuth roles={['ROLE_ADMIN']} />}>
         <Route element={<AppLayout />}>
           <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route path="/admin/questions" element={<AdminQuestionBankPage />} />
+          <Route path="/admin/import" element={<AdminImportPage />} />
           <Route
             path="/admin/questions/review"
             element={<AdminQuestionReviewPage />}

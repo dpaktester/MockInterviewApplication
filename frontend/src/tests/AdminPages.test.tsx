@@ -4,13 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminAuditPage from '../pages/AdminAuditPage';
 import AdminCoveragePage from '../pages/AdminCoveragePage';
 import AdminDashboardPage from '../pages/AdminDashboardPage';
+import AdminImportPage from '../pages/AdminImportPage';
+import AdminQuestionBankPage from '../pages/AdminQuestionBankPage';
 import AdminQuestionReviewPage from '../pages/AdminQuestionReviewPage';
 import AdminSettingsPage from '../pages/AdminSettingsPage';
 import * as adminService from '../services/adminService';
+import * as catalogService from '../services/catalogService';
 import type { AuditEvent, Page, Question, Setting } from '../types/api';
 import { renderWithProviders, withRoles } from './testUtils';
 
 vi.mock('../services/adminService');
+vi.mock('../services/catalogService');
 
 const ADMIN = withRoles('ROLE_ADMIN');
 const QUESTION_ID = '11111111-1111-1111-1111-111111111111';
@@ -258,8 +262,7 @@ describe('AdminAuditPage', () => {
   });
 });
 
-describe('AdminCoveragePage', () => {
-  beforeEach(() => vi.resetAllMocks());
+describe('AdminCoveragePage', () => {  beforeEach(() => vi.resetAllMocks());
 
   it('lists the worst-covered skill first', async () => {
     vi.mocked(adminService.getCoverage).mockResolvedValue({
@@ -305,5 +308,125 @@ describe('AdminCoveragePage', () => {
     // Row 0 is the header; the weakest skill must come first.
     expect(rows[1]).toHaveTextContent('Concurrency');
     expect(rows[2]).toHaveTextContent('Java');
+  });
+});
+
+describe('AdminImportPage', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(adminService.listImportBatches).mockResolvedValue([]);
+  });
+
+  it('defaults to a dry run so a bad file cannot be committed by accident', async () => {
+    vi.mocked(adminService.importQuestions).mockResolvedValue({
+      batchId: 'aaaa1111-1111-1111-1111-111111111111',
+      filename: 'questions.csv',
+      format: 'CSV',
+      status: 'COMPLETED',
+      dryRun: true,
+      totalRows: 3,
+      importedCount: 3,
+      duplicateCount: 0,
+      failedCount: 0,
+      createdAt: '2024-05-01T09:00:00Z',
+      completedAt: '2024-05-01T09:00:01Z',
+      errors: [],
+    });
+
+    renderWithProviders(<AdminImportPage />, {
+      route: '/admin/import',
+      user: ADMIN,
+    });
+
+    const toggle = screen.getByLabelText('Validate only — do not save anything');
+    expect(toggle).toBeChecked();
+
+    const file = new File(['ref,text'], 'questions.csv', { type: 'text/csv' });
+    await userEvent.upload(screen.getByLabelText('Question file'), file);
+    await userEvent.click(screen.getByRole('button', { name: 'Validate the file' }));
+
+    expect(adminService.importQuestions).toHaveBeenCalledWith(file, true);
+    expect(await screen.findByText('Validation result')).toBeInTheDocument();
+  });
+
+  it('lists the rejected rows with their reasons', async () => {
+    vi.mocked(adminService.importQuestions).mockResolvedValue({
+      batchId: 'bbbb1111-1111-1111-1111-111111111111',
+      filename: 'questions.csv',
+      format: 'CSV',
+      status: 'COMPLETED_WITH_ERRORS',
+      dryRun: true,
+      totalRows: 2,
+      importedCount: 1,
+      duplicateCount: 0,
+      failedCount: 1,
+      createdAt: '2024-05-01T09:00:00Z',
+      completedAt: null,
+      errors: [
+        {
+          rowNumber: 2,
+          errorCode: 'MISSING_SKILL',
+          message: 'No skill matches "Jaav"',
+          fieldName: 'skillCode',
+          rawRow: null,
+        },
+      ],
+    });
+
+    renderWithProviders(<AdminImportPage />, {
+      route: '/admin/import',
+      user: ADMIN,
+    });
+
+    const file = new File(['ref,text'], 'questions.csv', { type: 'text/csv' });
+    await userEvent.upload(screen.getByLabelText('Question file'), file);
+    await userEvent.click(screen.getByRole('button', { name: 'Validate the file' }));
+
+    expect(await screen.findByText('No skill matches "Jaav"')).toBeInTheDocument();
+  });
+});
+
+describe('AdminQuestionBankPage', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(catalogService.searchSkills).mockResolvedValue({
+      content: [],
+      page: 0,
+      size: 200,
+      totalElements: 0,
+      totalPages: 0,
+      first: true,
+      last: true,
+    });
+    vi.mocked(adminService.searchQuestions).mockResolvedValue(page([question()]));
+  });
+
+  it('includes archived questions so the bank can be audited in full', async () => {
+    renderWithProviders(<AdminQuestionBankPage />, {
+      route: '/admin/questions',
+      user: ADMIN,
+    });
+
+    await screen.findByText('Q-0101');
+    expect(adminService.searchQuestions).toHaveBeenCalledWith(
+      expect.objectContaining({ activeOnly: false }),
+    );
+  });
+
+  it('resets to the first page when a filter changes', async () => {
+    renderWithProviders(<AdminQuestionBankPage />, {
+      route: '/admin/questions',
+      user: ADMIN,
+    });
+
+    await screen.findByText('Q-0101');
+    await userEvent.selectOptions(
+      screen.getByLabelText('Review status'),
+      'ARCHIVED',
+    );
+
+    expect(adminService.searchQuestions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reviewStatus: 'ARCHIVED', page: 0 }),
+    );
   });
 });

@@ -25,20 +25,22 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/interviews/new', label: 'Start an interview', roles: ['ROLE_CANDIDATE'] },
   { to: '/interviews', label: 'My interviews', roles: ['ROLE_CANDIDATE'] },
   { to: '/progress', label: 'My progress', roles: ['ROLE_CANDIDATE'] },
-  { to: '/practice', label: 'Coding practice', roles: ['ROLE_CANDIDATE'] },
+  { to: '/practice', label: 'Practice', roles: ['ROLE_CANDIDATE'] },
   {
     to: '/questions',
-    label: 'Question bank',
-    roles: ['ROLE_CANDIDATE', 'ROLE_ADMIN'],
+    label: 'Write a question',
+    roles: ['ROLE_CANDIDATE'],
   },
   { to: '/skills', label: 'Skills' },
   { to: '/job-descriptions', label: 'Job descriptions' },
-  { to: '/recruiter/queue', label: 'Review queue', roles: ['ROLE_RECRUITER'] },  {
+  { to: '/recruiter/queue', label: 'Review queue', roles: ['ROLE_RECRUITER'] },
+  {
     to: '/recruiter/candidates',
     label: 'Candidates',
     roles: ['ROLE_RECRUITER', 'ROLE_ORG_MANAGER'],
   },
   { to: '/admin', label: 'Administration', roles: ['ROLE_ADMIN'] },
+  { to: '/admin/questions', label: 'Question bank', roles: ['ROLE_ADMIN'] },
   {
     to: '/admin/questions/review',
     label: 'Question approvals',

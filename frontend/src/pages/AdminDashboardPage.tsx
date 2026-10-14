@@ -103,8 +103,14 @@ export default function AdminDashboardPage() {
       )}
 
       <nav className="nrp-actions">
+        <Link className="nrp-button nrp-button--secondary" to="/admin/questions">
+          Question bank
+        </Link>
         <Link className="nrp-button nrp-button--secondary" to="/admin/questions/review">
           Review queue
+        </Link>
+        <Link className="nrp-button nrp-button--secondary" to="/admin/import">
+          Bulk import
         </Link>
         <Link className="nrp-button nrp-button--secondary" to="/admin/coverage">
           Coverage report

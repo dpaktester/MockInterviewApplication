@@ -44,7 +44,7 @@ describe('role-aware navigation', () => {
   it('offers a candidate a way to contribute a question', () => {
     renderWithProviders(<App />, { route: '/dashboard', user: fakeUser() });
     expect(
-      screen.getByRole('link', { name: 'Question bank' }),
+      screen.getByRole('link', { name: 'Write a question' }),
     ).toBeInTheDocument();
   });
 
@@ -57,6 +57,7 @@ describe('role-aware navigation', () => {
       user: withRoles('ROLE_RECRUITER'),
     });
     expect(screen.queryByRole('link', { name: 'Question bank' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Write a question' })).toBeNull();
     expect(
       screen.queryByRole('link', { name: /Contribute a question/ }),
     ).toBeNull();
