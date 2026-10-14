@@ -4,8 +4,10 @@ import AppLayout from './layouts/AppLayout';
 import PublicLayout from './layouts/PublicLayout';
 import DashboardPage from './pages/DashboardPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import InterviewSetupPage from './pages/InterviewSetupPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
+import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import { ForbiddenPage, NotFoundPage } from './pages/StatusPages';
@@ -34,6 +36,13 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/forbidden" element={<ForbiddenPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<RequireAuth roles={['ROLE_CANDIDATE']} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/interviews/new" element={<InterviewSetupPage />} />
         </Route>
       </Route>
     </Routes>

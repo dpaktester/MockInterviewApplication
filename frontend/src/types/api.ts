@@ -52,9 +52,10 @@ export interface ApiErrorBody {
   fieldErrors?: { field: string; message: string }[];
 }
 
+/** The backend's `PageResponse<T>`. Note `page`, not Spring's `number`. */
 export interface Page<T> {
   content: T[];
-  number: number;
+  page: number;
   size: number;
   totalElements: number;
   totalPages: number;
@@ -63,6 +64,10 @@ export interface Page<T> {
 }
 
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD' | 'EXPERT';
+
+export type ProficiencyLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
+
+export type SkillImportance = 'CRITICAL' | 'IMPORTANT' | 'NICE_TO_HAVE';
 
 export type SessionStatus =
   | 'CREATED'
@@ -74,29 +79,336 @@ export type SessionStatus =
 
 export type SectionType = 'OBJECTIVE' | 'CODING' | 'BEHAVIORAL';
 
+/* ---------------------------------------------------------------------------
+   Catalog
+   ------------------------------------------------------------------------ */
+
 export interface JobFamily {
   id: string;
   code: string;
   name: string;
+  description?: string | null;
+  displayOrder: number;
+  active: boolean;
+  createdAt?: string;
 }
 
 export interface JobRole {
   id: string;
+  jobFamilyId: string;
+  jobFamilyCode: string;
+  jobFamilyName: string;
   code: string;
   title: string;
-  jobFamilyId?: string;
+  description?: string | null;
+  displayOrder: number;
+  active: boolean;
+}
+
+export interface SkillCategory {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  displayOrder: number;
+  active: boolean;
 }
 
 export interface Skill {
   id: string;
+  categoryId: string;
+  categoryCode: string;
+  categoryName: string;
   code: string;
   name: string;
+  description?: string | null;
+  targetQuestionCount: number;
+  displayOrder: number;
+  active: boolean;
+  aliases: string[];
+}
+
+export interface Technology {
+  id: string;
+  skillId: string;
+  skillCode: string;
+  skillName: string;
+  code: string;
+  name: string;
+  vendor?: string | null;
+  description?: string | null;
+  active: boolean;
 }
 
 export interface ExperienceBand {
   id: string;
   code: string;
-  label: string;
+  name: string;
+  seniorityLabel: string;
+  description?: string | null;
   minMonths: number;
   maxMonths?: number | null;
+  displayOrder: number;
+  active: boolean;
+}
+
+export interface RoleSkillRequirement {
+  id: string;
+  jobRoleId: string;
+  skillId: string;
+  skillCode: string;
+  skillName: string;
+  importance: SkillImportance;
+  minProficiency: ProficiencyLevel;
+  minExperienceMonths: number;
+  maxExperienceMonths?: number | null;
+}
+
+/* ---------------------------------------------------------------------------
+   Candidate profile
+   ------------------------------------------------------------------------ */
+
+export interface CandidateSkill {
+  skillId: string;
+  skillCode: string;
+  skillName: string;
+  categoryName: string;
+  proficiency: ProficiencyLevel;
+  yearsExperience?: string | number | null;
+  selfRating?: number | null;
+  focus: boolean;
+}
+
+export interface CandidateProfile {
+  id: string;
+  userId: string;
+  email: string;
+  fullName: string;
+  headline?: string | null;
+  bio?: string | null;
+  targetJobRoleId?: string | null;
+  targetJobRoleTitle?: string | null;
+  experienceYears: number;
+  experienceMonths: number;
+  totalExperienceMonths: number;
+  targetSeniority?: string | null;
+  preferredLanguage?: string | null;
+  targetCompany?: string | null;
+  industry?: string | null;
+  location?: string | null;
+  phone?: string | null;
+  linkedinUrl?: string | null;
+  githubUrl?: string | null;
+  onboardingCompleted: boolean;
+  skills: CandidateSkill[];
+}
+
+export interface CandidateSkillInput {
+  skillId: string;
+  proficiency: ProficiencyLevel;
+  yearsExperience?: number | null;
+  selfRating?: number | null;
+  focus?: boolean | null;
+}
+
+export interface CandidateProfileInput {
+  headline?: string;
+  bio?: string;
+  targetJobRoleId?: string | null;
+  experienceYears: number;
+  experienceMonths: number;
+  targetSeniority?: string;
+  preferredLanguage?: string;
+  targetCompany?: string;
+  industry?: string;
+  location?: string;
+  phone?: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  onboardingCompleted: boolean;
+  skills: CandidateSkillInput[];
+}
+
+export interface SkillGap {
+  skillId: string;
+  skillCode: string;
+  skillName: string;
+  met: boolean;
+}
+
+export interface CandidateProgress {
+  profileCompletionPercent: number;
+  onboardingCompleted: boolean;
+  targetRoleSelected: boolean;
+  declaredSkillCount: number;
+  focusSkillCount: number;
+  requiredSkillCount: number;
+  requirementsMet: number;
+  readinessPercent: number;
+  gaps: SkillGap[];
+}
+
+
+/* ---------------------------------------------------------------------------
+   Assessment sessions
+   ------------------------------------------------------------------------ */
+
+export type SessionMode = 'FULL_INTERVIEW' | 'PRACTICE';
+
+export type DifficultyPreference = 'EASY' | 'BALANCED' | 'HARD' | 'ADAPTIVE';
+
+export type SectionStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+
+export type AssessmentQuestionStatus = 'PENDING' | 'ANSWERED' | 'SKIPPED';
+
+export type QuestionType =
+  | 'MCQ_SINGLE'
+  | 'MCQ_MULTI'
+  | 'TRUE_FALSE'
+  | 'SHORT_ANSWER'
+  | 'LONG_FORM'
+  | 'CODE_OUTPUT_PREDICTION'
+  | 'SQL_OUTPUT_PREDICTION'
+  | 'CODING_CHALLENGE'
+  | 'DEBUGGING'
+  | 'CODE_REVIEW'
+  | 'TEST_CASE_DESIGN'
+  | 'SQL_QUERY'
+  | 'API_DESIGN'
+  | 'SYSTEM_DESIGN'
+  | 'ARCHITECTURE_TRADEOFF'
+  | 'INCIDENT_SIMULATION'
+  | 'ROOT_CAUSE_ANALYSIS'
+  | 'RESUME_BASED'
+  | 'JD_BASED'
+  | 'BEHAVIORAL'
+  | 'SITUATIONAL'
+  | 'LEADERSHIP_SCENARIO';
+
+/** The question types whose answer is free text rather than a choice. */
+export const FREE_TEXT_QUESTION_TYPES: QuestionType[] = [
+  'SHORT_ANSWER',
+  'LONG_FORM',
+  'CODE_OUTPUT_PREDICTION',
+  'SQL_OUTPUT_PREDICTION',
+  'TEST_CASE_DESIGN',
+  'SQL_QUERY',
+  'API_DESIGN',
+  'SYSTEM_DESIGN',
+  'ARCHITECTURE_TRADEOFF',
+  'INCIDENT_SIMULATION',
+  'ROOT_CAUSE_ANALYSIS',
+  'RESUME_BASED',
+  'JD_BASED',
+  'BEHAVIORAL',
+  'SITUATIONAL',
+  'LEADERSHIP_SCENARIO',
+  'CODE_REVIEW',
+  'DEBUGGING',
+];
+
+export interface InterviewConfigInput {
+  jobRoleId: string;
+  experienceYears: number;
+  experienceMonths: number;
+  skillIds: string[];
+  durationMinutes: number;
+  sectionTypes: SectionType[];
+  difficultyPreference?: DifficultyPreference;
+  mode?: SessionMode;
+  resumeId?: string | null;
+  jobDescriptionId?: string | null;
+  targetCompany?: string;
+  targetIndustry?: string;
+  preferredLanguage?: string;
+  targetSeniority?: string;
+  focusTopics?: string[];
+  selectionSeed?: number | null;
+}
+
+export interface SessionSection {
+  id: string;
+  sectionType: SectionType;
+  title: string;
+  displayOrder: number;
+  durationMinutes: number;
+  weight: string | number;
+  status: SectionStatus;
+  questionCount: number;
+  startedAt?: string | null;
+  completedAt?: string | null;
+}
+
+export interface Session {
+  id: string;
+  title: string;
+  status: SessionStatus;
+  mode: SessionMode;
+  adaptive: boolean;
+  difficultyPreference: DifficultyPreference;
+  requestedDurationMinutes: number;
+  experienceMonthsSnapshot: number;
+  objectiveWeight: string | number;
+  codingWeight: string | number;
+  behavioralWeight: string | number;
+  jobRoleId?: string | null;
+  jobRoleTitle?: string | null;
+  totalQuestions: number;
+  startedAt?: string | null;
+  expiresAt?: string | null;
+  submittedAt?: string | null;
+  secondsRemaining?: number | null;
+  sections: SessionSection[];
+  warnings: string[];
+  createdAt: string;
+}
+
+export interface ServedOption {
+  id: string;
+  label: string;
+  text: string;
+  displayOrder: number;
+}
+
+export interface SavedAnswer {
+  answerText?: string | null;
+  booleanAnswer?: boolean | null;
+  selectedOptionIds: string[];
+  timeSpentSeconds: number;
+}
+
+export interface ServedQuestion {
+  assessmentQuestionId: string;
+  sectionId: string;
+  sectionType: SectionType;
+  displayOrder: number;
+  publicRef: string;
+  questionText: string;
+  questionType: QuestionType;
+  difficulty: Difficulty;
+  topic?: string | null;
+  subtopic?: string | null;
+  skillName?: string | null;
+  maxScore: string | number;
+  estimatedTimeSeconds: number;
+  status: AssessmentQuestionStatus;
+  options: ServedOption[];
+  savedAnswer?: SavedAnswer | null;
+}
+
+export interface SaveAnswerInput {
+  answerText?: string | null;
+  booleanAnswer?: boolean | null;
+  selectedOptionIds?: string[] | null;
+  timeSpentSeconds?: number | null;
+  flagged?: boolean | null;
+}
+
+export interface AnswerState {
+  assessmentQuestionId: string;
+  displayOrder: number;
+  sectionId: string;
+  status: AssessmentQuestionStatus;
+  attempted: boolean;
+  timeSpentSeconds: number;
 }
