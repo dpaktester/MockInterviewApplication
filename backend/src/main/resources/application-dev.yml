@@ -5,12 +5,17 @@ spring:
   datasource:
     url: ${NRP_DB_URL:jdbc:postgresql://localhost:5432/nextroundprep}
   flyway:
-    # Demo accounts + sample question bank.
+    # Demo accounts + sample question bank. SeedDataConfiguration strips this
+    # location again if NRP_SEED_DEMO_DATA is explicitly set to false.
     locations: classpath:db/migration,classpath:db/seed
   jpa:
     properties:
       hibernate:
         format_sql: true
+
+nrp:
+  seed:
+    demo-data: ${NRP_SEED_DEMO_DATA:true}
 
 logging:
   level:

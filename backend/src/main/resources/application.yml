@@ -41,9 +41,10 @@ spring:
     enabled: true
     baseline-on-migrate: false
     validate-on-migrate: true
-    # The `db/seed` location is appended by the dev/docker profiles when
-    # NRP_SEED_DEMO_DATA is true. Seed migrations are versioned V900+ so they
-    # never collide with schema migrations.
+    # The `db/seed` location is appended by the dev/docker profiles, and is
+    # then removed again by SeedDataConfiguration unless NRP_SEED_DEMO_DATA is
+    # true. Seed migrations are versioned V900+ so they never collide with
+    # schema migrations.
     locations: classpath:db/migration
 
   servlet:
@@ -119,6 +120,11 @@ logging:
 # Application-specific configuration (bound to @ConfigurationProperties)
 # ===========================================================================
 nrp:
+  seed:
+    # Honoured by SeedDataConfiguration, which removes classpath:db/seed from
+    # the Flyway locations when this is false. The default is off so that any
+    # profile that has not deliberately asked for demo data cannot get it.
+    demo-data: ${NRP_SEED_DEMO_DATA:false}
   jwt:
     secret: ${NRP_JWT_SECRET:dev-only-insecure-jwt-secret-change-me-0123456789abcdef}
     issuer: ${NRP_JWT_ISSUER:next-round-prep}

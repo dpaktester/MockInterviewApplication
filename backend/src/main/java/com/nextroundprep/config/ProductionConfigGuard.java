@@ -33,14 +33,17 @@ public class ProductionConfigGuard implements InitializingBean {
 
     private final JwtProperties jwtProperties;
     private final CorsProperties corsProperties;
+    private final SeedDataConfiguration seedDataConfiguration;
     private final String datasourcePassword;
 
     public ProductionConfigGuard(
             JwtProperties jwtProperties,
             CorsProperties corsProperties,
+            SeedDataConfiguration seedDataConfiguration,
             org.springframework.core.env.Environment environment) {
         this.jwtProperties = jwtProperties;
         this.corsProperties = corsProperties;
+        this.seedDataConfiguration = seedDataConfiguration;
         this.datasourcePassword = environment.getProperty("spring.datasource.password", "");
     }
 
@@ -49,7 +52,20 @@ public class ProductionConfigGuard implements InitializingBean {
         validateJwtSecret();
         validateDatabasePassword();
         validateCorsOrigins();
+        validateDemoDataDisabled();
         log.info("Production configuration guard passed.");
+    }
+
+    private void validateDemoDataDisabled() {
+        // The prod profile does not configure the seed location, so this is a
+        // second line rather than the only one. It exists because the demo
+        // accounts have published passwords: if anything ever did put the
+        // location back, failing to start is the right outcome.
+        if (seedDataConfiguration.isDemoData()) {
+            throw new IllegalStateException(
+                    "NRP_SEED_DEMO_DATA must be false under the 'prod' profile: the demo accounts"
+                            + " have publicly documented passwords.");
+        }
     }
 
     private void validateJwtSecret() {

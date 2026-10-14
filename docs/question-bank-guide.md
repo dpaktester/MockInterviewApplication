@@ -164,3 +164,12 @@ The bundled seed and sample sets do **not** meet the 1,000-per-category
 target, and the platform does not pretend otherwise — the coverage endpoint
 reports real counts, so the gap is always visible. Grow the bank with the
 import tooling.
+
+For scale: the development seed contains **84 approved questions in total**
+(74 written answers and multiple choice, 10 coding challenges) spread across
+roughly 40 skills. Against a 1,000-question target per skill that is well
+under one percent of a single skill's goal. The seed exists so that every
+screen has something truthful in it on first boot — the selection engine has
+questions to choose from, the reviewer has answers to mark, and the coverage
+report has a real gap to display. It is not a starting point you can
+interview against.

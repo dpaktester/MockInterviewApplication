@@ -172,15 +172,25 @@ Both produce `next-round-prep.zip` at the repository root, excluding
 
 ## Seed data
 
-Demo seed data is loaded when `NRP_SEED_DEMO_DATA=true` (default in the `dev`
-and `docker` profiles, disabled in `prod`). It provides demo administrator,
-recruiter and candidate accounts plus a representative — **not complete** —
-set of approved questions. Development-only credentials are documented in
+Demo seed data is loaded when the active profile includes the `db/seed`
+Flyway location (`dev` and `docker` do) **and** `NRP_SEED_DEMO_DATA=true`.
+The flag is enforced in `SeedDataConfiguration`; the `prod` profile refuses to
+start with it enabled.
+
+It provides four demo accounts (administrator, hiring manager, recruiter,
+candidate) and a demonstration bank: **84 approved questions**, 10 coding
+challenges with public and hidden test cases, and 6 example assessment
+templates. Development-only credentials and exact counts are in
 [`database/seed/README.md`](database/seed/README.md).
 
-The seed set is a sample. It is not a 1,000-question-per-category bank, and
-the question coverage endpoint reports actual counts against targets so the
-gap is always visible.
+The skills catalog itself is *not* seed data. 53 job roles, 219 skills, 265
+role skill requirements, 5 experience bands and 10 behavioral rubrics are
+schema migrations, because a production deployment needs them.
+
+84 questions is a demonstration, not a bank. It is nowhere near the
+1,000-question-per-category target, and the question coverage endpoint
+reports live counts against targets so the gap is always visible rather than
+implied away.
 
 ---
 
