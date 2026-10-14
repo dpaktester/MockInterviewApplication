@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Alert from '../components/Alert';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { MIN_PASSWORD_LENGTH } from '../services/authService';
 import { errorMessage, fieldErrors } from '../utils/errors';
 

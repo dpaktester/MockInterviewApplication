@@ -259,7 +259,11 @@ export type DifficultyPreference = 'EASY' | 'BALANCED' | 'HARD' | 'ADAPTIVE';
 
 export type SectionStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 
-export type AssessmentQuestionStatus = 'PENDING' | 'ANSWERED' | 'SKIPPED';
+export type AssessmentQuestionStatus =
+  | 'PENDING'
+  | 'ANSWERED'
+  | 'SKIPPED'
+  | 'FLAGGED';
 
 export type QuestionType =
   | 'MCQ_SINGLE'
@@ -394,7 +398,16 @@ export interface ServedQuestion {
   status: AssessmentQuestionStatus;
   options: ServedOption[];
   savedAnswer?: SavedAnswer | null;
+  /** Present only for coding types; the handle for `/coding/challenges/{id}`. */
+  codingChallengeId?: string | null;
 }
+
+/** The question types that open the code editor rather than a text box. */
+export const CODING_QUESTION_TYPES: QuestionType[] = [
+  'CODING_CHALLENGE',
+  'DEBUGGING',
+  'SQL_QUERY',
+];
 
 export interface SaveAnswerInput {
   answerText?: string | null;
@@ -411,4 +424,85 @@ export interface AnswerState {
   status: AssessmentQuestionStatus;
   attempted: boolean;
   timeSpentSeconds: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* Coding challenges                                                    */
+/* ------------------------------------------------------------------ */
+
+export interface LanguageOption {
+  language: string;
+  displayName: string;
+  fileExtension: string;
+  starterCode?: string | null;
+}
+
+export interface PublicTestCase {
+  id: string;
+  name: string;
+  stdin?: string | null;
+  expectedOutput?: string | null;
+}
+
+export interface Challenge {
+  id: string;
+  questionId: string;
+  problemStatement: string;
+  constraintsText?: string | null;
+  inputSpec?: string | null;
+  outputSpec?: string | null;
+  sampleIoJson?: string | null;
+  challengeKind?: string | null;
+  timeLimitMs: number;
+  memoryLimitMb: number;
+  languages: LanguageOption[];
+  publicTestCases: PublicTestCase[];
+  hiddenTestCount: number;
+  /**
+   * False when the sandbox is unreachable. The workspace stays usable —
+   * the candidate can still write and save code — but Run and Submit are
+   * disabled rather than failing at the click.
+   */
+  executionAvailable: boolean;
+  executionUnavailableReason?: string | null;
+}
+
+export interface CodeRunInput {
+  language: string;
+  sourceCode: string;
+  stdin?: string | null;
+  assessmentQuestionId?: string | null;
+}
+
+export interface ExecutionResult {
+  testCaseName: string;
+  status: string;
+  passed: boolean;
+  stdout?: string | null;
+  stderr?: string | null;
+  exitCode?: number | null;
+  executionTimeMs?: number | null;
+  memoryKb?: number | null;
+}
+
+export interface Submission {
+  id: string;
+  challengeId: string;
+  kind: string;
+  language: string;
+  status: string;
+  statusDetail?: string | null;
+  compileOutput?: string | null;
+  totalTests: number;
+  passedTests: number;
+  hiddenTestCount: number;
+  hiddenTestsPassed: number;
+  score?: string | number | null;
+  maxScore?: string | number | null;
+  totalTimeMs?: number | null;
+  maxMemoryKb?: number | null;
+  createdAt: string;
+  completedAt?: string | null;
+  /** Public cases only; hidden cases are reduced to the counts above. */
+  results: ExecutionResult[];
 }

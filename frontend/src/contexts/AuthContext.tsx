@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -10,36 +8,7 @@ import {
 import { localTokenStore, type TokenStore } from '../services/apiClient';
 import * as authService from '../services/authService';
 import type { AuthUser, RoleCode, TokenPair } from '../types/api';
-
-/**
- * Who is signed in, and what they are allowed to see.
- *
- * The roles here drive navigation and route guards only. They are a usability
- * device: hiding a link the user cannot use. Every one of these checks is
- * enforced again on the server, because anything decided in the browser can
- * be edited in the browser.
- */
-
-export interface AuthContextValue {
-  user: AuthUser | null;
-  /** True until the stored token has been exchanged for a user (or failed). */
-  initializing: boolean;
-  isAuthenticated: boolean;
-  signIn(email: string, password: string): Promise<AuthUser>;
-  signUp(payload: authService.RegisterPayload): Promise<AuthUser>;
-  signOut(): Promise<void>;
-  /** Re-read `/users/me`, e.g. after an administrator changes roles. */
-  refreshUser(): Promise<void>;
-  hasRole(...roles: RoleCode[]): boolean;
-  isAdmin: boolean;
-  /**
-   * Specification rule: candidates and administrators may author questions,
-   * the recruiter/interviewer role may not.
-   */
-  canAuthorQuestions: boolean;
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+import { AuthContext, type AuthContextValue } from './authContextValue';
 
 export interface AuthProviderProps {
   children: ReactNode;
@@ -149,12 +118,4 @@ export function AuthProvider({
   }, [user, initializing, signIn, signUp, signOut, refreshUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used inside an <AuthProvider>.');
-  }
-  return context;
 }

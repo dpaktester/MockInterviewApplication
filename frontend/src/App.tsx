@@ -4,6 +4,9 @@ import AppLayout from './layouts/AppLayout';
 import PublicLayout from './layouts/PublicLayout';
 import DashboardPage from './pages/DashboardPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import InterviewListPage from './pages/InterviewListPage';
+import InterviewReviewPage from './pages/InterviewReviewPage';
+import InterviewRunnerPage from './pages/InterviewRunnerPage';
 import InterviewSetupPage from './pages/InterviewSetupPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -42,7 +45,13 @@ export default function App() {
       <Route element={<RequireAuth roles={['ROLE_CANDIDATE']} />}>
         <Route element={<AppLayout />}>
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/interviews" element={<InterviewListPage />} />
           <Route path="/interviews/new" element={<InterviewSetupPage />} />
+          <Route path="/interviews/:id" element={<InterviewRunnerPage />} />
+          <Route
+            path="/interviews/:id/review"
+            element={<InterviewReviewPage />}
+          />
         </Route>
       </Route>
     </Routes>

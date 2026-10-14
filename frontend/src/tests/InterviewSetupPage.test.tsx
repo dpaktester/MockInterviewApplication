@@ -172,7 +172,7 @@ describe('InterviewSetupPage', () => {
     await waitFor(() =>
       expect(assessmentService.createSession).toHaveBeenCalledOnce(),
     );
-    const sent = vi.mocked(assessmentService.createSession).mock.calls[0][0];
+    const sent = vi.mocked(assessmentService.createSession).mock.calls[0]![0];
     expect(sent.jobRoleId).toBe(ROLE_ID);
     expect(sent.durationMinutes).toBe(60);
     expect(sent.skillIds).toContain(SKILL_JAVA);
