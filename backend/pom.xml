@@ -157,6 +157,36 @@
             <artifactId>postgresql</artifactId>
             <scope>test</scope>
         </dependency>
+        <!--
+          Real PostgreSQL without a Docker daemon.
+
+          Zonky unpacks a genuine PostgreSQL 16 server binary and runs it as a
+          plain child process. That matters here because the Flyway migrations
+          are written for PostgreSQL - pgcrypto, gen_random_uuid(), partial
+          unique indexes, ON CONFLICT - none of which H2 can parse. Without
+          this the migrations and all reference data would only ever be
+          exercised by the Docker-dependent Testcontainers suite, which is to
+          say: possibly never. Tagged "migration" and bound to the default
+          build so a broken migration fails the ordinary `mvn test`.
+        -->
+        <dependency>
+            <groupId>io.zonky.test</groupId>
+            <artifactId>embedded-postgres</artifactId>
+            <version>2.0.7</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.zonky.test.postgres</groupId>
+            <artifactId>embedded-postgres-binaries-windows-amd64</artifactId>
+            <version>16.2.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.zonky.test.postgres</groupId>
+            <artifactId>embedded-postgres-binaries-linux-amd64</artifactId>
+            <version>16.2.0</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
