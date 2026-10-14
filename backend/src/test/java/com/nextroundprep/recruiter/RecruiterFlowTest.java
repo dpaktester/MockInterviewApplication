@@ -184,6 +184,70 @@ class RecruiterFlowTest extends AbstractWebTest {
                 .andExpect(status().isForbidden());
     }
 
+    // --- answer review ----------------------------------------------------
+
+    @Test
+    @DisplayName("the answer view hands out the answer id that rubric scoring needs")
+    void answerViewCarriesAnswerId() throws Exception {
+        UUID sessionId = completedSession(candidate);
+
+        JsonNode answers =
+                readJson("/api/v1/recruiter/sessions/" + sessionId + "/answers", recruiter);
+
+        assertThat(answers).isNotEmpty();
+        JsonNode first = answers.get(0);
+        assertThat(first.hasNonNull("answerId")).isTrue();
+        assertThat(first.hasNonNull("assessmentQuestionId")).isTrue();
+        assertThat(first.hasNonNull("questionText")).isTrue();
+        assertThat(UUID.fromString(first.get("answerId").asText()))
+                .isNotEqualTo(UUID.fromString(first.get("assessmentQuestionId").asText()));
+
+        mockMvc.perform(
+                        get("/api/v1/answers/" + first.get("answerId").asText() + "/rubric-scores")
+                                .with(as(recruiter)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("answers are returned in the order the candidate saw them")
+    void answerViewIsOrdered() throws Exception {
+        UUID sessionId = completedSession(candidate);
+
+        JsonNode answers =
+                readJson("/api/v1/recruiter/sessions/" + sessionId + "/answers", recruiter);
+
+        int previous = Integer.MIN_VALUE;
+        for (JsonNode answer : answers) {
+            int order = answer.get("displayOrder").asInt();
+            assertThat(order).isGreaterThanOrEqualTo(previous);
+            previous = order;
+        }
+    }
+
+    @Test
+    @DisplayName("a recruiter from another organisation cannot read the answers")
+    void rivalRecruiterCannotReadAnswers() throws Exception {
+        UUID sessionId = completedSession(candidate);
+
+        // 404 rather than 403: the shared guard masks sessions the caller may
+        // not read, so a rival recruiter cannot confirm that an id even exists.
+        mockMvc.perform(
+                        get("/api/v1/recruiter/sessions/" + sessionId + "/answers")
+                                .with(as(rivalRecruiter)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("a candidate cannot read the reviewer's answer view")
+    void candidateCannotReadAnswerView() throws Exception {
+        UUID sessionId = completedSession(candidate);
+
+        mockMvc.perform(
+                        get("/api/v1/recruiter/sessions/" + sessionId + "/answers")
+                                .with(as(candidate)))
+                .andExpect(status().isForbidden());
+    }
+
     // --- interview feedback -----------------------------------------------
 
     @Test

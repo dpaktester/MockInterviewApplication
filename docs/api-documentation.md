@@ -449,6 +449,7 @@ a practice indicator, not a hiring prediction.
 | Path | Method | Purpose |
 | ---- | ------ | ------- |
 | `/api/v1/recruiter/sessions` | GET | The review queue, paged |
+| `/api/v1/recruiter/sessions/{sessionId}/answers` | GET | Every answer in one session, for review |
 
 Requires `ROLE_RECRUITER` or `ROLE_ADMIN`. Filters: `candidateId`, `status`.
 Sortable by `createdAt`, `submittedAt`, `status`; default `createdAt,desc`.
@@ -477,6 +478,26 @@ This controller is **read-only by design**. Recruiters may not author or
 import questions (specification §8 and the role matrix above); keeping the
 recruiter surface free of write endpoints is what stops that rule from being
 re-opened by accident.
+
+### Reviewing the answers
+
+`GET /api/v1/recruiter/sessions/{sessionId}/answers` returns every answer in
+display order, each carrying `answerId`, `assessmentQuestionId`,
+`displayOrder`, `publicRef`, `questionText`, `questionType`, `section`,
+`expectedAnswer`, `rubricJson`, `answerText`, `booleanAnswer`, `correct`,
+`awardedScore`, `maxScore`, `autoScored`, `evaluationSource`,
+`evaluatorNotes`, `requiresHumanReview`, `timeSpentSeconds` and `answeredAt`.
+
+This is the **only** endpoint that hands out an `answerId`, which
+`PUT /api/v1/answers/{answerId}/rubric-scores` requires — the
+candidate-facing DTOs expose just the assessment-question id. Without it the
+manual review workflow has no entry point.
+
+Unlike the candidate's view it includes the model answer and rubric, because
+the reviewer is expected to judge the response against them. Access goes
+through the shared session guard, so a recruiter outside the owning
+organisation gets `404` (the guard masks sessions it will not disclose)
+rather than an empty list that would read like an unanswered session.
 
 ---
 
