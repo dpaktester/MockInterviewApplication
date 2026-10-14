@@ -2,6 +2,12 @@ import { Route, Routes } from 'react-router-dom';
 import RequireAuth from './components/RequireAuth';
 import AppLayout from './layouts/AppLayout';
 import PublicLayout from './layouts/PublicLayout';
+import AdminAuditPage from './pages/AdminAuditPage';
+import AdminCoveragePage from './pages/AdminCoveragePage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminQuestionReviewPage from './pages/AdminQuestionReviewPage';
+import AdminSettingsPage from './pages/AdminSettingsPage';
+import AdminUsersPage from './pages/AdminUsersPage';
 import DashboardPage from './pages/DashboardPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import InterviewListPage from './pages/InterviewListPage';
@@ -76,6 +82,20 @@ export default function App() {
             path="/recruiter/sessions/:id"
             element={<RecruiterSessionPage />}
           />
+        </Route>
+      </Route>
+
+      <Route element={<RequireAuth roles={['ROLE_ADMIN']} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route
+            path="/admin/questions/review"
+            element={<AdminQuestionReviewPage />}
+          />
+          <Route path="/admin/coverage" element={<AdminCoveragePage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/audit" element={<AdminAuditPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
         </Route>
       </Route>
     </Routes>

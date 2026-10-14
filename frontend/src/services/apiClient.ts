@@ -212,6 +212,14 @@ export async function put<T>(
   return (await apiClient.put<T>(url, body, config)).data;
 }
 
+export async function patch<T>(
+  url: string,
+  body?: unknown,
+  config?: AxiosRequestConfig,
+): Promise<T> {
+  return (await apiClient.patch<T>(url, body, config)).data;
+}
+
 export async function del<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
   return (await apiClient.delete<T>(url, config)).data;
 }

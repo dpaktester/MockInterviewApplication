@@ -17,9 +17,9 @@ export type RoleCode =
 
 export type UserStatus =
   | 'ACTIVE'
-  | 'SUSPENDED'
-  | 'PENDING_VERIFICATION'
-  | 'LOCKED';
+  | 'DISABLED'
+  | 'LOCKED'
+  | 'PENDING_VERIFICATION';
 
 export interface AuthUser {
   id: string;
@@ -732,4 +732,227 @@ export interface CandidateFeedback {
 export interface CandidateFeedbackInput {
   content: string;
   rating?: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* Questions, administration and the audit log                          */
+/* ------------------------------------------------------------------ */
+
+export type ReviewStatus =
+  | 'DRAFT'
+  | 'PENDING_REVIEW'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'ARCHIVED';
+
+export interface QuestionOption {
+  id: string;
+  label: string;
+  text: string;
+  /** Absent from the candidate view: the answer key is never served. */
+  correct: boolean;
+  explanation?: string | null;
+  displayOrder: number;
+}
+
+export interface QuestionOptionInput {
+  label: string;
+  text: string;
+  correct: boolean;
+  explanation?: string;
+  displayOrder?: number;
+}
+
+export interface Question {
+  id: string;
+  publicRef: string;
+  questionText: string;
+  questionType: QuestionType;
+  primarySkillId: string;
+  primarySkillCode: string;
+  primarySkillName: string;
+  jobFamilyId?: string | null;
+  jobFamilyName?: string | null;
+  topic?: string | null;
+  subtopic?: string | null;
+  minExperienceMonths: number;
+  maxExperienceMonths?: number | null;
+  seniorityBand?: string | null;
+  difficulty: Difficulty;
+  expectedAnswer?: string | null;
+  rubricJson?: string | null;
+  explanation?: string | null;
+  maxScore: string | number;
+  weight: string | number;
+  estimatedTimeSeconds: number;
+  source?: string | null;
+  authorUserId?: string | null;
+  authorName?: string | null;
+  reviewStatus: ReviewStatus;
+  rejectionReason?: string | null;
+  approvedAt?: string | null;
+  version: number;
+  active: boolean;
+  archivedAt?: string | null;
+  aiGenerated: boolean;
+  importBatchId?: string | null;
+  options: QuestionOption[];
+  tags: string[];
+  prerequisites: string[];
+  secondarySkillIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuestionInput {
+  questionText: string;
+  questionType: QuestionType;
+  primarySkillId: string;
+  jobFamilyId?: string | null;
+  topic?: string;
+  subtopic?: string;
+  minExperienceMonths: number;
+  maxExperienceMonths?: number | null;
+  seniorityBand?: string;
+  difficulty: Difficulty;
+  expectedAnswer?: string;
+  rubricJson?: string;
+  explanation?: string;
+  maxScore?: string | number;
+  weight?: string | number;
+  estimatedTimeSeconds?: number;
+  source?: string;
+  aiGenerated: boolean;
+  options?: QuestionOptionInput[];
+  tags?: string[];
+  prerequisites?: string[];
+  secondarySkillIds?: string[];
+}
+
+export interface ReviewRecord {
+  id: string;
+  questionId: string;
+  reviewerId?: string | null;
+  reviewerName?: string | null;
+  decision: string;
+  comments?: string | null;
+  createdAt: string;
+}
+
+export interface ImportError {
+  rowNumber: number;
+  errorCode: string;
+  message: string;
+  fieldName?: string | null;
+  rawRow?: string | null;
+}
+
+export interface ImportReport {
+  batchId: string;
+  filename: string;
+  format: 'CSV' | 'JSON';
+  status: string;
+  dryRun: boolean;
+  totalRows: number;
+  importedCount: number;
+  duplicateCount: number;
+  failedCount: number;
+  createdAt: string;
+  completedAt?: string | null;
+  errors: ImportError[];
+}
+
+export interface SkillCoverage {
+  skillId: string;
+  skillCode: string;
+  skillName: string;
+  categoryName?: string | null;
+  approvedCount: number;
+  targetCount: number;
+  shortfall: number;
+  percentOfTarget: number;
+  targetMet: boolean;
+  byDifficulty: Record<string, number>;
+}
+
+export interface CoverageReport {
+  totalApproved: number;
+  totalPendingReview: number;
+  totalTarget: number;
+  skillsMeetingTarget: number;
+  skillsTracked: number;
+  skills: SkillCoverage[];
+}
+
+export interface WeakestCoverage {
+  skillCode: string;
+  skillName: string;
+  approvedQuestions: number;
+}
+
+export interface PlatformStats {
+  totalUsers: number;
+  usersByRole: Record<string, number>;
+  totalQuestions: number;
+  questionsByReviewStatus: Record<string, number>;
+  totalSessions: number;
+  sessionsByStatus: Record<string, number>;
+  completedSessions: number;
+  totalCodeSubmissions: number;
+  weakestCoverage: WeakestCoverage[];
+  auditEventsLast24h: number;
+}
+
+export interface AuditEvent {
+  id: string;
+  actorUserId?: string | null;
+  actorEmail?: string | null;
+  eventType: string;
+  resourceType?: string | null;
+  resourceId?: string | null;
+  outcome?: string | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  /** Already redacted server-side; secrets never reach this payload. */
+  details?: string | null;
+  createdAt: string;
+}
+
+export interface Setting {
+  id: string;
+  key: string;
+  value: string;
+  valueType: 'STRING' | 'INTEGER' | 'DECIMAL' | 'BOOLEAN' | 'JSON';
+  category?: string | null;
+  description?: string | null;
+  /** Non-editable settings are shown read-only; they change by deploying. */
+  editable: boolean;
+  updatedAt: string;
+}
+
+export interface ManagedUser {
+  id: string;
+  email: string;
+  fullName: string;
+  status: UserStatus;
+  emailVerified: boolean;
+  roles: RoleCode[];
+  organizationId?: string | null;
+  organizationName?: string | null;
+  lastLoginAt?: string | null;
+  createdAt: string;
+}
+
+export interface CreateUserInput {
+  email: string;
+  fullName: string;
+  roles: RoleCode[];
+  organizationId?: string;
+}
+
+export interface UpdateUserInput {
+  fullName?: string;
+  status?: UserStatus;
+  roles?: RoleCode[];
+  organizationId?: string;
 }
