@@ -608,3 +608,128 @@ export interface ProgressPoint {
   behavioralPercentage?: string | number | null;
   readinessLevel?: ReadinessLevel | string | null;
 }
+
+/* ------------------------------------------------------------------ */
+/* Recruiter review and feedback                                        */
+/* ------------------------------------------------------------------ */
+
+export interface RecruiterSession {
+  sessionId: string;
+  candidateId: string;
+  candidateName: string;
+  candidateEmail: string;
+  title: string;
+  jobRoleTitle?: string | null;
+  status: SessionStatus | string;
+  submittedAt?: string | null;
+  createdAt: string;
+  overallPercentage?: string | number | null;
+  readinessLevel?: ReadinessLevel | string | null;
+  requiresHumanReview: boolean;
+  scored: boolean;
+}
+
+/**
+ * An answer as a reviewer sees it. `answerId` is the key rubric scoring
+ * needs and is not available anywhere else in the API.
+ */
+export interface RecruiterAnswer {
+  answerId: string;
+  assessmentQuestionId: string;
+  displayOrder: number;
+  publicRef: string;
+  questionText: string;
+  questionType: QuestionType;
+  section?: SectionType | string | null;
+  expectedAnswer?: string | null;
+  rubricJson?: string | null;
+  answerText?: string | null;
+  booleanAnswer?: boolean | null;
+  correct?: boolean | null;
+  awardedScore?: string | number | null;
+  maxScore?: string | number | null;
+  autoScored: boolean;
+  evaluationSource?: string | null;
+  evaluatorNotes?: string | null;
+  requiresHumanReview: boolean;
+  timeSpentSeconds: number;
+  answeredAt?: string | null;
+}
+
+export interface Rubric {
+  id: string;
+  code: string;
+  competency: string;
+  name: string;
+  description?: string | null;
+  maxScore: string | number;
+  criteriaJson?: string | null;
+  active: boolean;
+}
+
+export interface RubricScore {
+  id: string;
+  rubricId: string;
+  rubricCode: string;
+  competency: string;
+  rubricName: string;
+  score: string | number;
+  maxScore: string | number;
+  evidence: string;
+  rationale?: string | null;
+  aiAssisted: boolean;
+  reviewed: boolean;
+  reviewedAt?: string | null;
+}
+
+export interface RubricScoreInput {
+  rubricId: string;
+  score: number;
+  /** The reviewer must cite what in the answer justifies the score. */
+  evidence: string;
+  rationale?: string;
+}
+
+export type Recommendation =
+  | 'STRONG_NO'
+  | 'NO'
+  | 'NEUTRAL'
+  | 'YES'
+  | 'STRONG_YES';
+
+export interface InterviewFeedback {
+  id: string;
+  sessionId: string;
+  recruiterId: string;
+  recruiterName: string;
+  overallRecommendation: Recommendation;
+  strengths?: string | null;
+  concerns?: string | null;
+  notes?: string | null;
+  competencyRatingsJson?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InterviewFeedbackInput {
+  overallRecommendation: Recommendation;
+  strengths?: string;
+  concerns?: string;
+  notes?: string;
+  competencyRatingsJson?: string;
+}
+
+export interface CandidateFeedback {
+  id: string;
+  sessionId: string;
+  authorId: string;
+  authorName: string;
+  content: string;
+  rating?: number | null;
+  createdAt: string;
+}
+
+export interface CandidateFeedbackInput {
+  content: string;
+  rating?: number;
+}

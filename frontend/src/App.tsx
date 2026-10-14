@@ -12,9 +12,12 @@ import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import ProgressPage from './pages/ProgressPage';
+import RecruiterCandidatesPage from './pages/RecruiterCandidatesPage';
+import RecruiterQueuePage from './pages/RecruiterQueuePage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ResultPage from './pages/ResultPage';
+import RecruiterSessionPage from './pages/RecruiterSessionPage';
 import { ForbiddenPage, NotFoundPage } from './pages/StatusPages';
 
 /**
@@ -41,6 +44,10 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/forbidden" element={<ForbiddenPage />} />
+          {/* Recruiters and administrators open results from the review
+              queue, so this route is not candidate-only; the server decides
+              who may read a given session. */}
+          <Route path="/results/:id" element={<ResultPage />} />
         </Route>
       </Route>
 
@@ -54,8 +61,21 @@ export default function App() {
             path="/interviews/:id/review"
             element={<InterviewReviewPage />}
           />
-          <Route path="/results/:id" element={<ResultPage />} />
           <Route path="/progress" element={<ProgressPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<RequireAuth roles={['ROLE_RECRUITER', 'ROLE_ADMIN']} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/recruiter/queue" element={<RecruiterQueuePage />} />
+          <Route
+            path="/recruiter/candidates"
+            element={<RecruiterCandidatesPage />}
+          />
+          <Route
+            path="/recruiter/sessions/:id"
+            element={<RecruiterSessionPage />}
+          />
         </Route>
       </Route>
     </Routes>
