@@ -1,0 +1,186 @@
+# ===========================================================================
+# Next Round Prep - base configuration
+# ---------------------------------------------------------------------------
+# Profile-specific overrides live in application-{dev,docker,prod}.yml.
+# Secrets are NEVER hardcoded here - every sensitive value is an environment
+# variable with a development-only default (or no default at all under prod).
+# ===========================================================================
+
+spring:
+  application:
+    name: next-round-prep
+
+  datasource:
+    url: ${NRP_DB_URL:jdbc:postgresql://localhost:5432/nextroundprep}
+    username: ${NRP_DB_USERNAME:nrp_app}
+    password: ${NRP_DB_PASSWORD:nrp_dev_password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: nrp-pool
+      maximum-pool-size: 15
+      minimum-idle: 2
+      connection-timeout: 20000
+      validation-timeout: 5000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema. Hibernate only validates it.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+        query:
+          in_clause_parameter_padding: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    # The `db/seed` location is appended by the dev/docker profiles, and is
+    # then removed again by SeedDataConfiguration unless NRP_SEED_DEMO_DATA is
+    # true. Seed migrations are versioned V900+ so they never collide with
+    # schema migrations.
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: ${NRP_UPLOAD_MAX_FILE_SIZE_MB:5}MB
+      max-request-size: ${NRP_UPLOAD_MAX_FILE_SIZE_MB:5}MB
+
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+      fail-on-empty-beans: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${BACKEND_PORT:8080}
+  error:
+    # Never leak stack traces or internal messages to clients.
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+  compression:
+    enabled: true
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+  default-produces-media-type: application/json
+
+logging:
+  level:
+    root: INFO
+    com.nextroundprep: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{traceId:-}] %logger{36} - %msg%n"
+
+# ===========================================================================
+# Application-specific configuration (bound to @ConfigurationProperties)
+# ===========================================================================
+nrp:
+  seed:
+    # Honoured by SeedDataConfiguration, which removes classpath:db/seed from
+    # the Flyway locations when this is false. The default is off so that any
+    # profile that has not deliberately asked for demo data cannot get it.
+    demo-data: ${NRP_SEED_DEMO_DATA:false}
+  jwt:
+    secret: ${NRP_JWT_SECRET:dev-only-insecure-jwt-secret-change-me-0123456789abcdef}
+    issuer: ${NRP_JWT_ISSUER:next-round-prep}
+    access-token-ttl-minutes: ${NRP_JWT_ACCESS_TTL_MINUTES:15}
+    refresh-token-ttl-days: ${NRP_JWT_REFRESH_TTL_DAYS:14}
+
+  cors:
+    allowed-origins: ${NRP_CORS_ALLOWED_ORIGINS:http://localhost:8081,http://127.0.0.1:8081,http://localhost:5173,http://127.0.0.1:5173}
+
+  storage:
+    directory: ${NRP_STORAGE_DIR:./storage}
+    max-file-size-mb: ${NRP_UPLOAD_MAX_FILE_SIZE_MB:5}
+    allowed-content-types: ${NRP_UPLOAD_ALLOWED_CONTENT_TYPES:application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain}
+
+  rate-limit:
+    enabled: ${NRP_RATE_LIMIT_ENABLED:true}
+    # Only enable behind a proxy that overwrites the header (the compose stack
+    # does); otherwise a forged header defeats the limit entirely.
+    trust-forwarded-for: ${NRP_RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+    auth-requests-per-minute: ${NRP_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE:10}
+    api-requests-per-minute: ${NRP_RATE_LIMIT_API_REQUESTS_PER_MINUTE:300}
+    code-run-per-minute: ${NRP_RATE_LIMIT_CODE_RUN_PER_MINUTE:12}
+
+  security:
+    max-failed-login-attempts: 8
+    lockout-minutes: 15
+
+  # Optional isolated code runner. Disabled by default: the platform is fully
+  # explorable without it, and Run/Submit returns RUNNER_NOT_CONFIGURED.
+  runner:
+    enabled: ${NRP_RUNNER_ENABLED:false}
+    provider: ${NRP_RUNNER_PROVIDER:none}
+    base-url: ${NRP_RUNNER_BASE_URL:http://localhost:2358}
+    auth-token: ${NRP_RUNNER_AUTH_TOKEN:}
+    timeout-seconds: ${NRP_RUNNER_TIMEOUT_SECONDS:20}
+    max-concurrent: ${NRP_RUNNER_MAX_CONCURRENT:4}
+    cpu-time-limit-seconds: ${NRP_RUNNER_CPU_TIME_LIMIT_SECONDS:5}
+    wall-time-limit-seconds: ${NRP_RUNNER_WALL_TIME_LIMIT_SECONDS:10}
+    memory-limit-mb: ${NRP_RUNNER_MEMORY_LIMIT_MB:256}
+    max-processes: ${NRP_RUNNER_MAX_PROCESSES:32}
+    enable-network: ${NRP_RUNNER_ENABLE_NETWORK:false}
+    max-source-length: 64000
+    allowed-languages: ${NRP_RUNNER_ALLOWED_LANGUAGES:JAVA,PYTHON,JAVASCRIPT,TYPESCRIPT,CSHARP,SQL}
+
+  # Optional AI assistance. Disabled by default; deterministic fallbacks are
+  # used for resume parsing, JD analysis and subjective feedback.
+  ai:
+    enabled: ${NRP_AI_ENABLED:false}
+    provider: ${NRP_AI_PROVIDER:none}
+    base-url: ${NRP_AI_BASE_URL:https://api.openai.com/v1}
+    api-key: ${NRP_AI_API_KEY:}
+    model: ${NRP_AI_MODEL:gpt-4o-mini}
+    timeout-seconds: ${NRP_AI_TIMEOUT_SECONDS:30}
+    max-output-tokens: ${NRP_AI_MAX_OUTPUT_TOKENS:1024}
+
+  scoring:
+    default-objective-weight: 30
+    default-coding-weight: 50
+    default-behavioral-weight: 20

@@ -1,0 +1,82 @@
+{
+  "$schema": "./languages.schema.json",
+  "description": "Language allowlist for Next Round Prep coding challenges. A language that is not listed here is rejected by the backend before any call reaches the runner, so the allowlist is enforced on both sides.",
+  "defaultLimits": {
+    "cpuTimeSeconds": 5,
+    "wallTimeSeconds": 10,
+    "memoryKb": 262144,
+    "maxOutputBytes": 1048576
+  },
+  "languages": [
+    {
+      "key": "JAVA",
+      "displayName": "Java 17",
+      "runnerLanguageId": 62,
+      "monacoLanguage": "java",
+      "fileExtension": "java",
+      "entryPointClass": "Main",
+      "limits": { "cpuTimeSeconds": 8, "wallTimeSeconds": 15, "memoryKb": 393216 },
+      "starterTemplate": "public class Main {\n    public static void main(String[] args) {\n        // Read from stdin, write the answer to stdout.\n    }\n}\n"
+    },
+    {
+      "key": "PYTHON",
+      "displayName": "Python 3.11",
+      "runnerLanguageId": 71,
+      "monacoLanguage": "python",
+      "fileExtension": "py",
+      "starterTemplate": "import sys\n\n\ndef main() -> None:\n    # Read from stdin, write the answer to stdout.\n    pass\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    {
+      "key": "JAVASCRIPT",
+      "displayName": "JavaScript (Node 18)",
+      "runnerLanguageId": 93,
+      "monacoLanguage": "javascript",
+      "fileExtension": "js",
+      "starterTemplate": "const input = require('fs').readFileSync(0, 'utf8');\n\nfunction main() {\n  // Write the answer to stdout.\n}\n\nmain();\n"
+    },
+    {
+      "key": "TYPESCRIPT",
+      "displayName": "TypeScript 5",
+      "runnerLanguageId": 94,
+      "monacoLanguage": "typescript",
+      "fileExtension": "ts",
+      "starterTemplate": "const input: string = require('fs').readFileSync(0, 'utf8');\n\nfunction main(): void {\n  // Write the answer to stdout.\n}\n\nmain();\n"
+    },
+    {
+      "key": "CSHARP",
+      "displayName": "C# (Mono 6)",
+      "runnerLanguageId": 51,
+      "monacoLanguage": "csharp",
+      "fileExtension": "cs",
+      "entryPointClass": "Program",
+      "limits": { "cpuTimeSeconds": 8, "wallTimeSeconds": 15, "memoryKb": 393216 },
+      "starterTemplate": "using System;\n\npublic class Program {\n    public static void Main() {\n        // Read from stdin, write the answer to stdout.\n    }\n}\n"
+    },
+    {
+      "key": "SQL",
+      "displayName": "SQL (SQLite 3)",
+      "runnerLanguageId": 82,
+      "monacoLanguage": "sql",
+      "fileExtension": "sql",
+      "notes": "Used for query-writing challenges. Schema and fixture rows are supplied as part of the test case input.",
+      "starterTemplate": "-- Write a single SELECT statement that produces the required result set.\n"
+    },
+    {
+      "key": "GO",
+      "displayName": "Go 1.18",
+      "runnerLanguageId": 95,
+      "monacoLanguage": "go",
+      "fileExtension": "go",
+      "starterTemplate": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\t_ = fmt.Sprint\n\t// Read from stdin, write the answer to stdout.\n}\n"
+    },
+    {
+      "key": "BASH",
+      "displayName": "Bash 5",
+      "runnerLanguageId": 46,
+      "monacoLanguage": "shell",
+      "fileExtension": "sh",
+      "notes": "Used for DevOps and scripting exercises. The sandbox has no network access.",
+      "starterTemplate": "#!/usr/bin/env bash\nset -euo pipefail\n\n# Read from stdin, write the answer to stdout.\n"
+    }
+  ]
+}

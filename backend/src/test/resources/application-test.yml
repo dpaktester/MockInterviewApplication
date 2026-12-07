@@ -1,0 +1,64 @@
+# ===========================================================================
+# Fast test profile - in-memory H2, NO Docker daemon required.
+# ---------------------------------------------------------------------------
+# Rationale (docs/architecture.md "Testing strategy"):
+#   PostgreSQL + Flyway is the real target. For the fast suite we instead let
+#   Hibernate generate the schema from the SAME entity mappings on H2. This is
+#   only safe because the schema was deliberately kept portable: no native
+#   PostgreSQL arrays, no ENUM types, no generated columns, and JSON payloads
+#   stored as TEXT.
+#
+#   Full-fidelity PostgreSQL + Flyway coverage is provided by the
+#   Testcontainers suite tagged "integration" (`mvn verify -Pintegration-tests`).
+# ===========================================================================
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:nrp;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: false
+
+  sql:
+    init:
+      mode: never
+
+logging:
+  level:
+    root: WARN
+    com.nextroundprep: INFO
+    org.hibernate.SQL: WARN
+
+nrp:
+  jwt:
+    secret: test-only-jwt-secret-value-that-is-long-enough-for-hmac-sha256
+    issuer: next-round-prep-test
+    access-token-ttl-minutes: 15
+    refresh-token-ttl-days: 7
+  cors:
+    allowed-origins: http://localhost:5173
+  storage:
+    directory: ./target/test-storage
+    max-file-size-mb: 2
+  rate-limit:
+    # Disabled so functional tests are not throttled. There is a dedicated
+    # test that enables it explicitly.
+    enabled: false
+  runner:
+    enabled: false
+    provider: none
+  ai:
+    enabled: false
+    provider: none

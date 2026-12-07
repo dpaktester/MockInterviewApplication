@@ -1,0 +1,37 @@
+# Local development profile: `mvn spring-boot:run -Dspring-boot.run.profiles=dev`
+# Expects a PostgreSQL instance on localhost:5432 (see docker-compose.dev.yml).
+
+spring:
+  datasource:
+    url: ${NRP_DB_URL:jdbc:postgresql://localhost:5432/nextroundprep}
+  flyway:
+    # Demo accounts + sample question bank. SeedDataConfiguration strips this
+    # location again if NRP_SEED_DEMO_DATA is explicitly set to false.
+    locations: classpath:db/migration,classpath:db/seed
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+
+nrp:
+  seed:
+    demo-data: ${NRP_SEED_DEMO_DATA:true}
+
+logging:
+  level:
+    com.nextroundprep: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,env,loggers
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  swagger-ui:
+    enabled: true

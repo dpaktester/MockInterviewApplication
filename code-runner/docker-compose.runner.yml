@@ -1,0 +1,118 @@
+# Self-hosted isolated code execution stack.
+#
+#   cd code-runner
+#   docker compose -f docker-compose.runner.yml up -d
+#
+# This stack is deliberately SEPARATE from the application stack. It runs on
+# its own networks and shares no volume, secret or database with the backend.
+# The only link between the two is an authenticated HTTP call from the backend
+# to the runner's API port.
+#
+# SECURITY NOTE: the workers require privileged execution to set up their
+# sandboxes (cgroups, namespaces). That is precisely why this stack must not
+# be co-located with the application's data boundary.
+
+name: next-round-prep-runner
+
+x-judge0-env: &judge0-env
+  JUDGE0_AUTHN_TOKEN: ${JUDGE0_AUTHN_TOKEN:?set JUDGE0_AUTHN_TOKEN - the backend must send the same value}
+  REDIS_HOST: runner-redis
+  REDIS_PASSWORD: ${RUNNER_REDIS_PASSWORD:-runner_redis_password}
+  POSTGRES_HOST: runner-db
+  POSTGRES_DB: judge0
+  POSTGRES_USER: judge0
+  POSTGRES_PASSWORD: ${RUNNER_DB_PASSWORD:-runner_db_password}
+  ENABLE_WAIT_RESULT: "true"
+  ALLOW_ENABLE_NETWORK: "false"
+  MAX_QUEUE_SIZE: "200"
+
+services:
+  runner-api:
+    image: judge0/judge0:1.13.1
+    container_name: nrp-runner-api
+    restart: unless-stopped
+    command: ["./scripts/server"]
+    environment: *judge0-env
+    volumes:
+      - ./configuration/judge0.conf:/judge0.conf:ro
+    depends_on:
+      runner-db:
+        condition: service_healthy
+      runner-redis:
+        condition: service_healthy
+    ports:
+      # Bind to loopback only. The backend reaches the runner over the shared
+      # bridge network below, not through this published port.
+      - "127.0.0.1:${RUNNER_API_PORT:-2358}:2358"
+    networks:
+      - runner-internal
+      - runner-api-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:2358/system_info || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  runner-worker:
+    image: judge0/judge0:1.13.1
+    container_name: nrp-runner-worker
+    restart: unless-stopped
+    command: ["./scripts/workers"]
+    environment: *judge0-env
+    volumes:
+      - ./configuration/judge0.conf:/judge0.conf:ro
+    # Sandbox construction needs these capabilities. The worker has no route
+    # to the application network, so the blast radius stays inside this stack.
+    privileged: true
+    depends_on:
+      runner-api:
+        condition: service_started
+    networks:
+      - runner-internal
+
+  runner-db:
+    image: postgres:16-alpine
+    container_name: nrp-runner-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: ${RUNNER_DB_PASSWORD:-runner_db_password}
+    volumes:
+      - runner-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U judge0 -d judge0"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - runner-internal
+
+  runner-redis:
+    image: redis:7-alpine
+    container_name: nrp-runner-redis
+    restart: unless-stopped
+    command:
+      ["redis-server", "--requirepass", "${RUNNER_REDIS_PASSWORD:-runner_redis_password}"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - runner-internal
+
+networks:
+  # Fully internal: no outbound route, no application access.
+  runner-internal:
+    driver: bridge
+    internal: true
+  # Join this network from the application stack so the backend can call the
+  # runner API without exposing the sandbox workers:
+  #   docker network connect next-round-prep-runner_runner-api-net nrp-backend
+  runner-api-net:
+    driver: bridge
+
+volumes:
+  runner-db-data:

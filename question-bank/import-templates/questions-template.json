@@ -1,0 +1,129 @@
+{
+  "$schema": "../schema/question-import.schema.json",
+  "version": 1,
+  "defaults": {
+    "jobFamily": "SOFTWARE_ENGINEERING",
+    "primarySkill": "JAVA",
+    "difficulty": "MEDIUM",
+    "source": "Template",
+    "tags": []
+  },
+  "questions": [
+    {
+      "externalId": "TEMPLATE-MCQ-1",
+      "questionText": "Replace this with the question text. Minimum ten characters.",
+      "questionType": "MCQ_SINGLE",
+      "topic": "Topic",
+      "subtopic": "Subtopic",
+      "difficulty": "EASY",
+      "minExperienceMonths": 0,
+      "maxExperienceMonths": 24,
+      "maxScore": 1,
+      "weight": 1,
+      "estimatedTimeSeconds": 60,
+      "explanation": "Explain why the correct option is correct. Shown in post-assessment review only.",
+      "options": [
+        { "text": "The correct option", "correct": true, "displayOrder": 1 },
+        { "text": "A plausible distractor", "correct": false, "displayOrder": 2 },
+        { "text": "Another distractor", "correct": false, "displayOrder": 3 },
+        { "text": "A fourth distractor", "correct": false, "displayOrder": 4 }
+      ],
+      "tags": ["example"]
+    },
+    {
+      "externalId": "TEMPLATE-CODING-1",
+      "questionText": "Replace this with the short prompt shown in the question list.",
+      "questionType": "CODING_CHALLENGE",
+      "topic": "Algorithms",
+      "difficulty": "MEDIUM",
+      "minExperienceMonths": 12,
+      "maxScore": 10,
+      "weight": 3,
+      "estimatedTimeSeconds": 1800,
+      "codingChallenge": {
+        "title": "Challenge title",
+        "promptMarkdown": "Full problem statement in Markdown.\n\n### Input\nDescribe stdin.\n\n### Output\nDescribe stdout.",
+        "constraintsMarkdown": "- 1 <= n <= 10^5\n- Values fit in a 32-bit signed integer",
+        "languages": [
+          {
+            "language": "JAVA",
+            "starterCode": "public class Main {\n    public static void main(String[] args) {\n    }\n}\n"
+          },
+          {
+            "language": "PYTHON",
+            "starterCode": "def main() -> None:\n    pass\n\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        ],
+        "testCases": [
+          {
+            "name": "Example 1",
+            "input": "3\n1 2 3\n",
+            "expectedOutput": "6\n",
+            "visibility": "PUBLIC",
+            "weight": 1,
+            "timeoutSeconds": 5
+          },
+          {
+            "name": "Large input",
+            "input": "...",
+            "expectedOutput": "...",
+            "visibility": "HIDDEN",
+            "weight": 3,
+            "timeoutSeconds": 10
+          }
+        ],
+        "referenceSolutions": [
+          {
+            "language": "PYTHON",
+            "sourceCode": "import sys\n\nprint(sum(map(int, sys.stdin.read().split()[1:])))\n",
+            "notes": "Answer-key material. Never returned to a candidate."
+          }
+        ]
+      }
+    },
+    {
+      "externalId": "TEMPLATE-BEHAVIORAL-1",
+      "questionText": "Replace this with the behavioral prompt.",
+      "questionType": "BEHAVIORAL",
+      "primarySkill": "COMMUNICATION",
+      "topic": "Collaboration",
+      "difficulty": "MEDIUM",
+      "maxScore": 12,
+      "weight": 2,
+      "estimatedTimeSeconds": 300,
+      "rubric": [
+        {
+          "name": "Situation and task clarity",
+          "description": "Sets context concisely and states the actual objective.",
+          "maxScore": 4,
+          "weight": 1,
+          "levels": [
+            { "label": "Weak", "score": 1, "descriptor": "Vague or missing context." },
+            { "label": "Adequate", "score": 2, "descriptor": "Context present but unfocused." },
+            { "label": "Strong", "score": 4, "descriptor": "Concise, specific, well-scoped." }
+          ]
+        },
+        {
+          "name": "Action and ownership",
+          "description": "Describes what the candidate personally did.",
+          "maxScore": 4,
+          "weight": 2,
+          "levels": [
+            { "label": "Weak", "score": 1, "descriptor": "Speaks only in terms of 'we'." },
+            { "label": "Strong", "score": 4, "descriptor": "Clear personal contribution and reasoning." }
+          ]
+        },
+        {
+          "name": "Result and reflection",
+          "description": "States a measurable outcome and what they would change.",
+          "maxScore": 4,
+          "weight": 1,
+          "levels": [
+            { "label": "Weak", "score": 1, "descriptor": "No outcome stated." },
+            { "label": "Strong", "score": 4, "descriptor": "Quantified outcome plus honest reflection." }
+          ]
+        }
+      ]
+    }
+  ]
+}

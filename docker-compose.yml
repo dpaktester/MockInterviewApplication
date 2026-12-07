@@ -1,0 +1,114 @@
+# Next Round Prep - base Docker Compose stack.
+#
+# Usage:
+#   docker compose up -d --build                      # base stack
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# PostgreSQL is intentionally NOT published to the host here. The dev overlay
+# publishes it for tooling; the prod overlay keeps it internal.
+#
+# The base stack is fail-safe: NRP_DB_PASSWORD must be supplied, demo seed
+# data is OFF, and the frontend binds to loopback. The dev overlay relaxes
+# all three.
+
+name: next-round-prep
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nrp-postgres
+    restart: unless-stopped
+    environment:
+      # Prefer the documented POSTGRES_* settings, while retaining the
+      # original NRP_DB_* aliases for existing deployments.
+      POSTGRES_DB: ${POSTGRES_DB:-${NRP_DB_NAME:-nextroundprep}}
+      POSTGRES_USER: ${POSTGRES_USER:-${NRP_DB_USER:-nrp}}
+      POSTGRES_PASSWORD: ${NRP_DB_PASSWORD:?NRP_DB_PASSWORD must be set - see .env.example}
+      # Scrypt password hashing and a stricter default auth method.
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-${NRP_DB_USER:-nrp}} -d ${POSTGRES_DB:-${NRP_DB_NAME:-nextroundprep}}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - nrp-data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nrp-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
+      # application-*.yml binds these datasource variables directly. Passing
+      # only host/port/name leaves the app to fall back to localhost inside
+      # this container.
+      NRP_DB_URL: ${NRP_DB_URL:-jdbc:postgresql://postgres:5432/${POSTGRES_DB:-${NRP_DB_NAME:-nextroundprep}}}
+      NRP_DB_USERNAME: ${NRP_DB_USERNAME:-${POSTGRES_USER:-${NRP_DB_USER:-nrp}}}
+      NRP_DB_HOST: postgres
+      NRP_DB_PORT: "5432"
+      NRP_DB_NAME: ${POSTGRES_DB:-${NRP_DB_NAME:-nextroundprep}}
+      NRP_DB_USER: ${POSTGRES_USER:-${NRP_DB_USER:-nrp}}
+      NRP_DB_PASSWORD: ${NRP_DB_PASSWORD:?NRP_DB_PASSWORD must be set - see .env.example}
+      NRP_JWT_SECRET: ${NRP_JWT_SECRET:?NRP_JWT_SECRET must be set - see .env.example}
+      NRP_JWT_ACCESS_TOKEN_MINUTES: ${NRP_JWT_ACCESS_TOKEN_MINUTES:-15}
+      NRP_JWT_REFRESH_TOKEN_DAYS: ${NRP_JWT_REFRESH_TOKEN_DAYS:-7}
+      NRP_CORS_ALLOWED_ORIGINS: ${NRP_CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081,http://localhost:5173,http://127.0.0.1:5173}
+      # Off by default: the demo accounts have published passwords, so seeding
+      # them is an opt-in development convenience (docker-compose.dev.yml
+      # turns it on), never a default for a stack someone else can reach.
+      NRP_SEED_DEMO_DATA: ${NRP_SEED_DEMO_DATA:-false}
+      NRP_RUNNER_ENABLED: ${NRP_RUNNER_ENABLED:-false}
+      NRP_RUNNER_PROVIDER: ${NRP_RUNNER_PROVIDER:-none}
+      NRP_RUNNER_BASE_URL: ${NRP_RUNNER_BASE_URL:-}
+      NRP_RUNNER_AUTH_TOKEN: ${NRP_RUNNER_AUTH_TOKEN:-}
+      NRP_AI_ENABLED: ${NRP_AI_ENABLED:-false}
+    volumes:
+      - backend-storage:/app/storage
+    networks:
+      - nrp-data
+      - nrp-edge
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # nginx preserves the path after /api/, so the versioned backend API
+        # must be requested as /api/v1 (not the unversioned /api).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+        VITE_APP_NAME: ${VITE_APP_NAME:-Next Round Prep}
+        VITE_ENABLE_CODE_RUNNER: ${NRP_RUNNER_ENABLED:-false}
+    container_name: nrp-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # Loopback by default. Set NRP_FRONTEND_BIND=0.0.0.0 deliberately when
+      # the stack really is meant to be reachable from other machines.
+      - "${NRP_FRONTEND_BIND:-127.0.0.1}:${NRP_FRONTEND_PORT:-8081}:8080"
+    networks:
+      - nrp-edge
+
+networks:
+  # Application <-> database traffic. Not reachable from the edge network.
+  nrp-data:
+    driver: bridge
+  # Browser-facing traffic.
+  nrp-edge:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  backend-storage:

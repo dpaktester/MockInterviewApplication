@@ -1,0 +1,38 @@
+# Development overlay.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#
+# Differences from the base stack:
+#   - PostgreSQL is published on the host for psql / GUI tooling.
+#   - The backend port and debug agent are exposed.
+#   - Demo seed data is enabled and SQL logging is verbose.
+#
+# This overlay is for local development only. It weakens the default network
+# posture and must never be used for a deployed environment.
+
+services:
+  postgres:
+    ports:
+      - "${NRP_DB_PORT_HOST:-5432}:5432"
+
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,dev
+      NRP_SEED_DEMO_DATA: "true"
+      LOGGING_LEVEL_COM_NEXTROUNDPREP: DEBUG
+      JAVA_OPTS: >-
+        -XX:MaxRAMPercentage=75
+        -XX:+UseContainerSupport
+        -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+    ports:
+      - "${NRP_BACKEND_PORT:-8080}:8080"
+      - "${NRP_BACKEND_DEBUG_PORT:-5005}:5005"
+
+  frontend:
+    # Reachable from other machines on the LAN, which the base stack refuses
+    # to do by default.
+    ports:
+      - "${NRP_FRONTEND_BIND:-0.0.0.0}:${NRP_FRONTEND_PORT:-8081}:8080"
+    build:
+      args:
+        VITE_API_BASE_URL: /api/v1

@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nextroundprep.dev/schema/question-import.schema.json",
+  "title": "Next Round Prep question import",
+  "description": "Payload accepted by POST /api/v1/questions/import when uploading a JSON file. The server re-validates every rule expressed here; this schema exists so authors can validate locally before uploading.",
+  "type": "object",
+  "required": ["version", "questions"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Import format version. Only version 1 is currently accepted."
+    },
+    "defaults": {
+      "type": "object",
+      "description": "Values applied to any question that omits them. Useful when a file covers a single skill or difficulty.",
+      "additionalProperties": false,
+      "properties": {
+        "jobFamily": { "type": "string" },
+        "primarySkill": { "type": "string" },
+        "topic": { "type": "string" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "minExperienceMonths": { "type": "integer", "minimum": 0 },
+        "maxExperienceMonths": { "type": ["integer", "null"], "minimum": 0 },
+        "source": { "type": "string", "maxLength": 200 },
+        "tags": { "$ref": "#/$defs/tags" }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5000,
+      "items": { "$ref": "#/$defs/question" }
+    }
+  },
+  "$defs": {
+    "difficulty": {
+      "enum": ["EASY", "MEDIUM", "HARD", "EXPERT"]
+    },
+    "questionType": {
+      "enum": [
+        "MCQ_SINGLE",
+        "MCQ_MULTI",
+        "TRUE_FALSE",
+        "SHORT_ANSWER",
+        "LONG_FORM",
+        "CODE_OUTPUT_PREDICTION",
+        "SQL_OUTPUT_PREDICTION",
+        "CODING_CHALLENGE",
+        "DEBUGGING",
+        "CODE_REVIEW",
+        "TEST_CASE_DESIGN",
+        "SQL_QUERY",
+        "API_DESIGN",
+        "SYSTEM_DESIGN",
+        "ARCHITECTURE_TRADEOFF",
+        "INCIDENT_SIMULATION",
+        "ROOT_CAUSE_ANALYSIS",
+        "RESUME_BASED",
+        "JD_BASED",
+        "BEHAVIORAL",
+        "SITUATIONAL",
+        "LEADERSHIP_SCENARIO"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 60 },
+      "maxItems": 20,
+      "uniqueItems": true
+    },
+    "option": {
+      "type": "object",
+      "required": ["text", "correct"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "correct": { "type": "boolean" },
+        "explanation": { "type": "string", "maxLength": 2000 },
+        "displayOrder": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "testCase": {
+      "type": "object",
+      "required": ["input", "expectedOutput", "visibility"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "input": { "type": "string" },
+        "expectedOutput": { "type": "string" },
+        "visibility": {
+          "enum": ["PUBLIC", "HIDDEN"],
+          "description": "PUBLIC cases are shown to candidates with full input and expected output. HIDDEN cases are never returned to a candidate -- only pass/fail is reported."
+        },
+        "weight": { "type": "number", "minimum": 0, "maximum": 100 },
+        "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 30 }
+      }
+    },
+    "codingChallenge": {
+      "type": "object",
+      "required": ["title", "promptMarkdown", "languages", "testCases"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "promptMarkdown": { "type": "string", "minLength": 10 },
+        "constraintsMarkdown": { "type": "string" },
+        "languages": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": ["language"],
+            "additionalProperties": false,
+            "properties": {
+              "language": {
+                "enum": [
+                  "JAVA",
+                  "PYTHON",
+                  "JAVASCRIPT",
+                  "TYPESCRIPT",
+                  "CSHARP",
+                  "SQL",
+                  "GO",
+                  "BASH"
+                ],
+                "description": "Must also appear in code-runner/configuration/languages.json."
+              },
+              "starterCode": { "type": "string" }
+            }
+          }
+        },
+        "testCases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/testCase" }
+        },
+        "referenceSolutions": {
+          "type": "array",
+          "description": "Answer-key material. Never returned to a candidate by any endpoint.",
+          "items": {
+            "type": "object",
+            "required": ["language", "sourceCode"],
+            "additionalProperties": false,
+            "properties": {
+              "language": { "type": "string" },
+              "sourceCode": { "type": "string" },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "rubricCriterion": {
+      "type": "object",
+      "required": ["name", "maxScore"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "maxScore": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "weight": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "score"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string" },
+              "score": { "type": "number", "minimum": 0 },
+              "descriptor": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": ["questionText", "questionType"],
+      "additionalProperties": false,
+      "properties": {
+        "externalId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Your own identifier. Echoed back in the import error report so a failing row is easy to locate."
+        },
+        "questionText": { "type": "string", "minLength": 10, "maxLength": 20000 },
+        "questionType": { "$ref": "#/$defs/questionType" },
+        "jobFamily": {
+          "type": "string",
+          "description": "Job family code or name. Must already exist in the catalog."
+        },
+        "primarySkill": {
+          "type": "string",
+          "description": "Skill code or name. Must already exist in the catalog. Required unless supplied via defaults."
+        },
+        "additionalSkills": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "technologies": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "topic": { "type": "string", "maxLength": 150 },
+        "subtopic": { "type": "string", "maxLength": 150 },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "minExperienceMonths": { "type": "integer", "minimum": 0, "maximum": 600 },
+        "maxExperienceMonths": { "type": ["integer", "null"], "minimum": 0, "maximum": 600 },
+        "seniorityBand": { "type": "string", "maxLength": 60 },
+        "maxScore": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
+        "weight": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "estimatedTimeSeconds": { "type": "integer", "minimum": 10, "maximum": 7200 },
+        "expectedAnswer": {
+          "type": "string",
+          "description": "Answer-key material. Never returned to a candidate while an assessment is in progress."
+        },
+        "explanation": { "type": "string", "maxLength": 10000 },
+        "options": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/option" },
+          "maxItems": 12,
+          "description": "Required for MCQ_SINGLE, MCQ_MULTI and TRUE_FALSE. MCQ_SINGLE and TRUE_FALSE must have exactly one correct option; MCQ_MULTI must have at least one."
+        },
+        "codingChallenge": { "$ref": "#/$defs/codingChallenge" },
+        "rubric": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/rubricCriterion" },
+          "description": "Required for BEHAVIORAL, SITUATIONAL and LEADERSHIP_SCENARIO questions."
+        },
+        "prerequisiteExternalIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "tags": { "$ref": "#/$defs/tags" },
+        "source": { "type": "string", "maxLength": 200 },
+        "aiGenerated": { "type": "boolean", "default": false }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "questionType": { "enum": ["MCQ_SINGLE", "MCQ_MULTI", "TRUE_FALSE"] }
+            },
+            "required": ["questionType"]
+          },
+          "then": {
+            "required": ["options"],
+            "properties": { "options": { "minItems": 2 } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "questionType": { "const": "CODING_CHALLENGE" } },
+            "required": ["questionType"]
+          },
+          "then": { "required": ["codingChallenge"] }
+        },
+        {
+          "if": {
+            "properties": {
+              "questionType": {
+                "enum": ["BEHAVIORAL", "SITUATIONAL", "LEADERSHIP_SCENARIO"]
+              }
+            },
+            "required": ["questionType"]
+          },
+          "then": {
+            "required": ["rubric"],
+            "properties": { "rubric": { "minItems": 1 } }
+          }
+        }
+      ]
+    }
+  }
+}
