@@ -68,6 +68,14 @@ export default function DashboardPage() {
     );
   }
 
+  if (hasRole('ROLE_ORG_MANAGER')) {
+    cards.push({
+      to: '/recruiter/candidates',
+      title: 'Organization candidates',
+      description: 'View candidate assessment summaries for your organization.',
+    });
+  }
+
   if (hasRole('ROLE_ADMIN')) {
     cards.push(
       {

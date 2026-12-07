@@ -31,7 +31,7 @@ export interface AuditQuery {
   to?: string;
   page?: number;
   size?: number;
-  sort?: string;
+  sort?: string[];
 }
 
 export function listAuditEvents(
@@ -60,7 +60,7 @@ export interface UserQuery {
   role?: RoleCode;
   page?: number;
   size?: number;
-  sort?: string;
+  sort?: string[];
 }
 
 export function listUsers(query: UserQuery = {}): Promise<Page<ManagedUser>> {
@@ -92,7 +92,7 @@ export interface QuestionQuery {
   activeOnly?: boolean;
   page?: number;
   size?: number;
-  sort?: string;
+  sort?: string[];
 }
 
 export function searchQuestions(

@@ -28,7 +28,7 @@ export default function AdminAuditPage() {
       listAuditEvents({
         page,
         size: PAGE_SIZE,
-        sort: 'createdAt,desc',
+        sort: ['createdAt,desc'],
         ...(eventType ? { eventType } : {}),
       }),
     placeholderData: keepPreviousData,

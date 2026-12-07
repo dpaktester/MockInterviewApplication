@@ -21,15 +21,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The recruiter review surface.
+ * The organization-scoped candidate summary and recruiter review surface.
  *
- * <p>Read-only by design. A recruiter reviews work and writes feedback (see
- * {@code /api/v1/feedback}); they never author or import questions, which is
- * the one role restriction the specification calls out explicitly.
+ * <p>Read-only by design. Recruiters review work and write feedback (see
+ * {@code /api/v1/feedback}); organization managers may only read scoped
+ * session summaries. Neither role may author or import questions.
  */
 @RestController
 @RequestMapping("/api/v1/recruiter")
-@PreAuthorize("hasAnyRole('RECRUITER','ADMIN')")
 public class RecruiterController {
 
     private static final Set<String> SORTS = Set.of("createdAt", "submittedAt", "status");
@@ -41,6 +40,7 @@ public class RecruiterController {
     }
 
     @GetMapping("/sessions")
+    @PreAuthorize("hasAnyRole('RECRUITER','ADMIN','ORG_MANAGER')")
     public PageResponse<RecruiterSessionView> sessions(
             @AuthenticationPrincipal AppUserPrincipal principal,
             @RequestParam(required = false) UUID candidateId,
@@ -60,6 +60,7 @@ public class RecruiterController {
      * which {@code /api/v1/answers/{answerId}/rubric-scores} requires.
      */
     @GetMapping("/sessions/{sessionId}/answers")
+    @PreAuthorize("hasAnyRole('RECRUITER','ADMIN')")
     public List<RecruiterAnswerView> answers(
             @AuthenticationPrincipal AppUserPrincipal principal, @PathVariable UUID sessionId) {
         return recruiter.answers(sessionId, principal);

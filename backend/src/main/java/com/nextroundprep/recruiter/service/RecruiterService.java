@@ -85,6 +85,8 @@ public class RecruiterService {
         if (principal.isAdmin()) {
             return null;
         }
+        // Managers may see organization-level candidate summaries, but only
+        // within their own organization. Answer-level review remains recruiter-only.
         return access
                 .organisationOf(principal)
                 .orElseThrow(

@@ -18,6 +18,26 @@ const STATUSES: ReviewStatus[] = [
 
 const DIFFICULTIES: Difficulty[] = ['EASY', 'MEDIUM', 'HARD', 'EXPERT'];
 
+async function loadAllSkills() {
+  const firstPage = await searchSkills({
+    page: 0,
+    size: 100,
+    activeOnly: false,
+    sort: ['name,asc'],
+  });
+  const remaining = await Promise.all(
+    Array.from({ length: Math.max(0, firstPage.totalPages - 1) }, (_, index) =>
+      searchSkills({
+        page: index + 1,
+        size: 100,
+        activeOnly: false,
+        sort: ['name,asc'],
+      }),
+    ),
+  );
+  return [firstPage, ...remaining].flatMap((result) => result.content);
+}
+
 /** Browse and filter the whole question bank. */
 export default function AdminQuestionBankPage() {
   const [search, setSearch] = useState('');
@@ -28,7 +48,7 @@ export default function AdminQuestionBankPage() {
 
   const skills = useQuery({
     queryKey: ['catalog', 'skills', 'filter'],
-    queryFn: () => searchSkills({ size: 200, sort: ['name,asc'] }),
+    queryFn: loadAllSkills,
   });
 
   const questions = useQuery({
@@ -125,7 +145,7 @@ export default function AdminQuestionBankPage() {
             onChange={(event) => reset(setSkillId)(event.target.value)}
           >
             <option value="">Any skill</option>
-            {(skills.data?.content ?? []).map((skill) => (
+            {(skills.data ?? []).map((skill) => (
               <option key={skill.id} value={skill.id}>
                 {skill.name}
               </option>

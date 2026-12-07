@@ -126,7 +126,13 @@ export default function AppLayout() {
                   to={item.to}
                   end={item.to === '/admin' || item.to === '/interviews'}
                   className={({ isActive }) =>
-                    isActive ? 'nrp-nav-link nrp-nav-link--active' : 'nrp-nav-link'
+                    [
+                      'nrp-nav-link',
+                      item.to === '/admin' ? 'nrp-nav-link--admin' : '',
+                      isActive ? 'nrp-nav-link--active' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
                   }
                   onClick={() => setNavOpen(false)}
                 >

@@ -18,7 +18,7 @@ COPY . .
 
 # VITE_* values are baked into the bundle at build time. They are public by
 # definition -- never pass a secret here.
-ARG VITE_API_BASE_URL=/api
+ARG VITE_API_BASE_URL=/api/v1
 ARG VITE_APP_NAME="Next Round Prep"
 ARG VITE_ENABLE_CODE_RUNNER=false
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \

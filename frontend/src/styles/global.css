@@ -352,6 +352,31 @@ pre {
   font-weight: 600;
 }
 
+.nrp-nav-link--admin {
+  margin: var(--nrp-space-2) var(--nrp-space-3);
+  padding: var(--nrp-space-3) var(--nrp-space-4);
+  border: 1px solid color-mix(in srgb, var(--nrp-color-primary) 24%, transparent);
+  border-left: 3px solid var(--nrp-color-primary);
+  border-radius: var(--nrp-radius-md);
+  color: var(--nrp-color-primary);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--nrp-color-primary) 13%, var(--nrp-color-surface)),
+    color-mix(in srgb, var(--nrp-color-secondary, #7c3aed) 9%, var(--nrp-color-surface))
+  );
+  font-weight: 700;
+}
+
+.nrp-nav-link--admin:hover,
+.nrp-nav-link--admin.nrp-nav-link--active {
+  color: var(--nrp-color-primary-hover);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--nrp-color-primary) 19%, var(--nrp-color-surface)),
+    color-mix(in srgb, var(--nrp-color-secondary, #7c3aed) 13%, var(--nrp-color-surface))
+  );
+}
+
 .nrp-shell__main {
   flex: 1;
   min-width: 0;

@@ -70,7 +70,7 @@ export default function RecruiterCandidatesPage() {
     queryKey: ['recruiter', 'queue', 'roster'],
     // A generous page: the roster is only meaningful if it covers the whole
     // queue, and paging it per candidate would be misleading.
-    queryFn: () => listQueue({ page: 0, size: 200, sort: 'createdAt,desc' }),
+    queryFn: () => listQueue({ page: 0, size: 200, sort: ['createdAt,desc'] }),
   });
 
   const rows = useMemo(() => fold(queue.data?.content ?? []), [queue.data]);

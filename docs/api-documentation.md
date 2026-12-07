@@ -451,7 +451,10 @@ a practice indicator, not a hiring prediction.
 | `/api/v1/recruiter/sessions` | GET | The review queue, paged |
 | `/api/v1/recruiter/sessions/{sessionId}/answers` | GET | Every answer in one session, for review |
 
-Requires `ROLE_RECRUITER` or `ROLE_ADMIN`. Filters: `candidateId`, `status`.
+`GET /api/v1/recruiter/sessions` also allows `ROLE_ORG_MANAGER` for
+organization-scoped session summaries. Managers cannot read individual answers;
+`GET /api/v1/recruiter/sessions/{sessionId}/answers` requires
+`ROLE_RECRUITER` or `ROLE_ADMIN`. Filters: `candidateId`, `status`.
 Sortable by `createdAt`, `submittedAt`, `status`; default `createdAt,desc`.
 
 Scope is applied **in the query**, not by filtering the page afterwards, so
@@ -459,8 +462,10 @@ the reported `totalElements` never reveals the size of another organisation's
 candidate pool and a page is never short:
 
 - an administrator sees every session;
-- a recruiter sees sessions belonging to their own organisation;
-- a recruiter with no organisation gets `403` rather than an empty page,
+- a recruiter or organization manager sees sessions belonging to their own
+  organisation;
+- a recruiter or organization manager with no organisation gets `403` rather
+  than an empty page,
   because an empty queue reads like "no candidates yet" rather than
   "your account is not attached to an organisation".
 

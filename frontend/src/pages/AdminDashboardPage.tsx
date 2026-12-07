@@ -103,7 +103,7 @@ export default function AdminDashboardPage() {
       )}
 
       <nav className="nrp-actions">
-        <Link className="nrp-button nrp-button--secondary" to="/admin/questions">
+        <Link className="nrp-button" to="/admin/questions">
           Question bank
         </Link>
         <Link className="nrp-button nrp-button--secondary" to="/admin/questions/review">

@@ -20,7 +20,7 @@ export interface QueueQuery {
   status?: SessionStatus;
   page?: number;
   size?: number;
-  sort?: string;
+  sort?: string[];
 }
 
 export function listQueue(

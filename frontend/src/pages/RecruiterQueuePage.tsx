@@ -29,7 +29,7 @@ export default function RecruiterQueuePage() {
       listQueue({
         page,
         size: PAGE_SIZE,
-        sort: 'createdAt,desc',
+        sort: ['createdAt,desc'],
         ...(status ? { status } : {}),
       }),
     // Without this the table unmounts on every page change and the viewport

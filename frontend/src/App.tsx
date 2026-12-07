@@ -96,12 +96,23 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/recruiter/queue" element={<RecruiterQueuePage />} />
           <Route
-            path="/recruiter/candidates"
-            element={<RecruiterCandidatesPage />}
-          />
-          <Route
             path="/recruiter/sessions/:id"
             element={<RecruiterSessionPage />}
+          />
+        </Route>
+      </Route>
+
+      <Route
+        element={
+          <RequireAuth
+            roles={['ROLE_RECRUITER', 'ROLE_ADMIN', 'ROLE_ORG_MANAGER']}
+          />
+        }
+      >
+        <Route element={<AppLayout />}>
+          <Route
+            path="/recruiter/candidates"
+            element={<RecruiterCandidatesPage />}
           />
         </Route>
       </Route>

@@ -40,7 +40,7 @@ export default function AdminUsersPage() {
       listUsers({
         page,
         size: 20,
-        sort: 'createdAt,desc',
+        sort: ['createdAt,desc'],
         ...(search ? { search } : {}),
       }),
     placeholderData: keepPreviousData,

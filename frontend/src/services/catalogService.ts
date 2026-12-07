@@ -29,7 +29,7 @@ export interface PageQuery {
 /**
  * Spring splits a single `sort=a,b` parameter on the comma, which silently
  * turns one sort key into two. Every list endpoint therefore takes repeated
- * `sort` parameters, and axios' default `repeat` serialisation produces them.
+ * `sort` parameters; the shared Axios client serializes arrays as repeated keys.
  */
 function params(query: PageQuery, extra: Record<string, unknown> = {}) {
   return {

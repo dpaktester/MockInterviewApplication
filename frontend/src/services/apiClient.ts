@@ -25,6 +25,11 @@ import type { ApiErrorBody, TokenPair } from '../types/api';
 
 const DEFAULT_BASE_URL = '/api/v1';
 
+function normalizeApiBaseUrl(baseUrl: string): string {
+  const normalized = baseUrl.replace(/\/+$/, '');
+  return normalized.endsWith('/api') ? `${normalized}/v1` : normalized;
+}
+
 /** Thrown for every non-2xx response, with the backend's error body attached. */
 export class ApiError extends Error {
   readonly status: number;
@@ -102,7 +107,12 @@ export function createApiClient(options: ApiClientOptions = {}): AxiosInstance {
   const tokenStore = options.tokenStore ?? localTokenStore;
   const baseURL = options.baseUrl ?? DEFAULT_BASE_URL;
 
-  const instance = axios.create({ baseURL });
+  const instance = axios.create({
+    baseURL,
+    // Spring's String[] request parameters bind repeated keys reliably, while
+    // Axios' default `key[]` array format does not match those parameter names.
+    paramsSerializer: { indexes: null },
+  });
 
   let refreshInFlight: Promise<TokenPair> | null = null;
 
@@ -179,7 +189,9 @@ export function createApiClient(options: ApiClientOptions = {}): AxiosInstance {
 
 /** The instance the application uses. Tests build their own. */
 export const apiClient = createApiClient({
-  baseUrl: import.meta.env.VITE_API_BASE_URL ?? DEFAULT_BASE_URL,
+  baseUrl: normalizeApiBaseUrl(
+    import.meta.env.VITE_API_BASE_URL ?? DEFAULT_BASE_URL,
+  ),
   onSessionExpired: () => {
     // A full navigation rather than a router push: the session is gone, and
     // discarding all in-memory state is the safest response.
