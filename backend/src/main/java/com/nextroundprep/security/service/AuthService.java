@@ -141,8 +141,12 @@ public class AuthService {
 
         User saved = userRepository.save(user);
         log.info("Registered new candidate account {}", saved.getId());
+        // Registration happens before authentication, and AuditService writes
+        // in REQUIRES_NEW. The new user is not visible to that transaction
+        // yet, so actor_user_id must remain null; the user remains identified
+        // by actor_email and resource_id in the audit record.
         auditService.recordAs(
-                saved.getId(),
+                null,
                 saved.getEmail(),
                 "USER_REGISTERED",
                 AuditOutcome.SUCCESS,

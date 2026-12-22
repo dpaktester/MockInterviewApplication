@@ -31,8 +31,8 @@ public interface JobRoleRepository extends JpaRepository<JobRole, UUID> {
             select r from JobRole r
             where (:familyId is null or r.jobFamily.id = :familyId)
               and (:activeOnly = false or r.active = true)
-              and (:search is null or lower(r.title) like lower(concat('%', :search, '%'))
-                   or lower(r.code) like lower(concat('%', :search, '%')))
+              and (coalesce(:search, '') = '' or lower(r.title) like lower(concat('%', coalesce(:search, ''), '%'))
+                   or lower(r.code) like lower(concat('%', coalesce(:search, ''), '%')))
             """)
     Page<JobRole> search(
             @Param("familyId") UUID familyId,

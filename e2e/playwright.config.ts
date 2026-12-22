@@ -9,7 +9,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Override the targets with E2E_BASE_URL / E2E_API_BASE_URL when testing a
  * deployed environment.
  */
-const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:8081';
+const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:8082';
 const apiBaseURL = process.env.E2E_API_BASE_URL ?? 'http://localhost:8080';
 const isCI = !!process.env.CI;
 

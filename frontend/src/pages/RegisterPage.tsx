@@ -106,8 +106,8 @@ export default function RegisterPage() {
             aria-describedby="register-password-hint"
           />
           <p className="nrp-field__hint" id="register-password-hint">
-            At least {MIN_PASSWORD_LENGTH} characters, mixing upper and lower case,
-            a digit and a symbol.
+            Use at least {MIN_PASSWORD_LENGTH} characters. Avoid your name, email
+            address, or a very repetitive password.
           </p>
           {tooShort ? (
             <p className="nrp-field__error">

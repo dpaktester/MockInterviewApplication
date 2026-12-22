@@ -51,8 +51,8 @@ public interface QuestionRepository extends JpaRepository<Question, UUID> {
             value =
                     """
             select q from Question q
-            where (:search is null or lower(q.questionText) like lower(concat('%', :search, '%'))
-                   or lower(q.publicRef) = lower(:search))
+                    where (coalesce(:search, '') = '' or lower(q.questionText) like lower(concat('%', coalesce(:search, ''), '%'))
+                   or lower(q.publicRef) = lower(coalesce(:search, '')))
               and (:skillId is null or q.primarySkill.id = :skillId)
               and (:jobFamilyId is null or q.jobFamily.id = :jobFamilyId)
               and (:difficulty is null or q.difficulty = :difficulty)
@@ -63,8 +63,8 @@ public interface QuestionRepository extends JpaRepository<Question, UUID> {
             countQuery =
                     """
             select count(q) from Question q
-            where (:search is null or lower(q.questionText) like lower(concat('%', :search, '%'))
-                   or lower(q.publicRef) = lower(:search))
+                    where (coalesce(:search, '') = '' or lower(q.questionText) like lower(concat('%', coalesce(:search, ''), '%'))
+                   or lower(q.publicRef) = lower(coalesce(:search, '')))
               and (:skillId is null or q.primarySkill.id = :skillId)
               and (:jobFamilyId is null or q.jobFamily.id = :jobFamilyId)
               and (:difficulty is null or q.difficulty = :difficulty)

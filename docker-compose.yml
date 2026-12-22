@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${NRP_DB_NAME:-nextroundprep}
-      POSTGRES_USER: ${NRP_DB_USER:-nrp}
+      POSTGRES_USER: ${NRP_DB_USER:-nrp_app}
       POSTGRES_PASSWORD: ${NRP_DB_PASSWORD:?NRP_DB_PASSWORD must be set - see .env.example}
       # Scrypt password hashing and a stricter default auth method.
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
@@ -29,7 +29,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test:
-        ["CMD-SHELL", "pg_isready -U ${NRP_DB_USER:-nrp} -d ${NRP_DB_NAME:-nextroundprep}"]
+        ["CMD-SHELL", "pg_isready -U ${NRP_DB_USER:-nrp_app} -d ${NRP_DB_NAME:-nextroundprep}"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -51,7 +51,7 @@ services:
       NRP_DB_HOST: postgres
       NRP_DB_PORT: "5432"
       NRP_DB_NAME: ${NRP_DB_NAME:-nextroundprep}
-      NRP_DB_USER: ${NRP_DB_USER:-nrp}
+      NRP_DB_USER: ${NRP_DB_USER:-nrp_app}
       NRP_DB_PASSWORD: ${NRP_DB_PASSWORD:?NRP_DB_PASSWORD must be set - see .env.example}
       NRP_JWT_SECRET: ${NRP_JWT_SECRET:?NRP_JWT_SECRET must be set - see .env.example}
       NRP_JWT_ACCESS_TOKEN_MINUTES: ${NRP_JWT_ACCESS_TOKEN_MINUTES:-15}

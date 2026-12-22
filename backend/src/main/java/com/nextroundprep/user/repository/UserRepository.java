@@ -57,9 +57,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             """
             select distinct u from User u
             left join u.roles r
-            where (:search is null
-                   or lower(u.email) like lower(concat('%', :search, '%'))
-                   or lower(u.fullName) like lower(concat('%', :search, '%')))
+            where (coalesce(:search, '') = ''
+                   or lower(u.email) like lower(concat('%', coalesce(:search, ''), '%'))
+                   or lower(u.fullName) like lower(concat('%', coalesce(:search, ''), '%')))
               and (:status is null or u.status = :status)
               and (:roleCode is null or r.code = :roleCode)
             """)

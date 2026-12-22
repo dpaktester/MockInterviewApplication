@@ -18,6 +18,9 @@ services:
   backend:
     environment:
       SPRING_PROFILES_ACTIVE: docker,dev
+      # application-dev.yml defaults to localhost for host-based Maven runs.
+      # Inside Compose, PostgreSQL is reachable by its service name instead.
+      NRP_DB_URL: jdbc:postgresql://postgres:5432/${NRP_DB_NAME:-nextroundprep}
       NRP_SEED_DEMO_DATA: "true"
       LOGGING_LEVEL_COM_NEXTROUNDPREP: DEBUG
       JAVA_OPTS: >-

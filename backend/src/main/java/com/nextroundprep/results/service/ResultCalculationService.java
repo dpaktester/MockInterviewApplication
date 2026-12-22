@@ -224,8 +224,18 @@ public class ResultCalculationService {
         }
 
         collector.add(submission);
-        BigDecimal awarded = submission.getScore() == null ? BigDecimal.ZERO : submission.getScore();
-        return new QuestionOutcome(awarded, true, isFullMarks(awarded, max), false);
+        boolean allTestsPassed =
+                submission.getStatus() == SubmissionStatus.COMPLETED
+                        && submission.getTotalTests() > 0
+                        && submission.getPassedTests() == submission.getTotalTests();
+        // A completed submission that passed every test is a full-credit
+        // answer even if the persisted decimal score was rounded differently
+        // from the served question's max score.
+        BigDecimal awarded =
+                allTestsPassed
+                        ? max
+                        : (submission.getScore() == null ? BigDecimal.ZERO : submission.getScore());
+        return new QuestionOutcome(awarded, true, allTestsPassed, false);
     }
 
     /**

@@ -70,8 +70,8 @@ public interface SkillRepository extends JpaRepository<Skill, UUID> {
             select s from Skill s
             where (:categoryId is null or s.category.id = :categoryId)
               and (:activeOnly = false or s.active = true)
-              and (:search is null or lower(s.name) like lower(concat('%', :search, '%'))
-                   or lower(s.code) like lower(concat('%', :search, '%')))
+              and (coalesce(:search, '') = '' or lower(s.name) like lower(concat('%', coalesce(:search, ''), '%'))
+                   or lower(s.code) like lower(concat('%', coalesce(:search, ''), '%')))
             """)
     Page<Skill> search(
             @Param("categoryId") UUID categoryId,

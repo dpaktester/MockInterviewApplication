@@ -28,8 +28,8 @@ public interface TechnologyRepository extends JpaRepository<Technology, UUID> {
             select t from Technology t
             where (:skillId is null or t.skill.id = :skillId)
               and (:activeOnly = false or t.active = true)
-              and (:search is null or lower(t.name) like lower(concat('%', :search, '%'))
-                   or lower(t.code) like lower(concat('%', :search, '%')))
+              and (coalesce(:search, '') = '' or lower(t.name) like lower(concat('%', coalesce(:search, ''), '%'))
+                   or lower(t.code) like lower(concat('%', coalesce(:search, ''), '%')))
             """)
     Page<Technology> search(
             @Param("skillId") UUID skillId,

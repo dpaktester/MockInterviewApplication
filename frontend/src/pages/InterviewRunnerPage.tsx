@@ -78,6 +78,12 @@ export default function InterviewRunnerPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
+  // Keep a client-side elapsed-time accumulator for each question. The server
+  // stores the last value it receives, so autosaves must send the current
+  // question's elapsed time instead of null.
+  const timeSpentRef = useRef<Record<string, number>>({});
+  const activeQuestionTimerRef = useRef({ questionId: '', startedAtMs: Date.now() });
+
   const list: ServedQuestion[] = useMemo(() => questions.data ?? [], [questions.data]);
   const current = list[index];
 
@@ -100,6 +106,25 @@ export default function InterviewRunnerPage() {
       return seeded;
     });
   }, [list]);
+
+  useEffect(() => {
+    if (!current) return;
+    const questionId = current.assessmentQuestionId;
+    if (timeSpentRef.current[questionId] == null) {
+      timeSpentRef.current[questionId] = current.savedAnswer?.timeSpentSeconds ?? 0;
+    }
+    activeQuestionTimerRef.current = {
+      questionId,
+      startedAtMs: Date.now(),
+    };
+  }, [current?.assessmentQuestionId]);
+
+  const elapsedFor = useCallback((questionId: string) => {
+    const stored = timeSpentRef.current[questionId] ?? 0;
+    const active = activeQuestionTimerRef.current;
+    if (active.questionId !== questionId) return stored;
+    return stored + Math.floor((Date.now() - active.startedAtMs) / 1000);
+  }, []);
 
   // The countdown is seeded from the server's `secondsRemaining` rather than
   // computed from the local clock, so a paused tab or a skewed machine clock
@@ -126,13 +151,18 @@ export default function InterviewRunnerPage() {
     async (questionId: string, draft: AnswerDraft, flagged: boolean) => {
       setSaveState('saving');
       try {
+        const timeSpentSeconds = elapsedFor(questionId);
         const updated = await saveAnswer(id, questionId, {
           answerText: draft.answerText || null,
           booleanAnswer: draft.booleanAnswer,
           selectedOptionIds: draft.selectedOptionIds,
-          timeSpentSeconds: null,
+          timeSpentSeconds,
           flagged,
         });
+        timeSpentRef.current[questionId] = timeSpentSeconds;
+        if (activeQuestionTimerRef.current.questionId === questionId) {
+          activeQuestionTimerRef.current.startedAtMs = Date.now();
+        }
         setStatuses((s) => ({ ...s, [questionId]: updated.status }));
         setSaveState('saved');
         setSaveError(null);
@@ -141,7 +171,7 @@ export default function InterviewRunnerPage() {
         setSaveError(errorMessage(error));
       }
     },
-    [id],
+    [elapsedFor, id],
   );
 
   // One pending autosave at a time, keyed by nothing: the timer is reset on
@@ -229,6 +259,21 @@ export default function InterviewRunnerPage() {
   const flagged = Boolean(flags[current.assessmentQuestionId]);
   const isCoding = CODING_QUESTION_TYPES.includes(current.questionType);
 
+  const moveTo = async (nextIndex: number) => {
+    await persist(current.assessmentQuestionId, draft, flagged);
+    setIndex(nextIndex);
+  };
+
+  const skipCurrent = async () => {
+    await persist(current.assessmentQuestionId, draft, flagged);
+    skip.mutate();
+  };
+
+  const review = async () => {
+    await persist(current.assessmentQuestionId, draft, flagged);
+    navigate(`/interviews/${id}/review`);
+  };
+
   const update = (next: AnswerDraft) => {
     setDrafts((all) => ({ ...all, [current.assessmentQuestionId]: next }));
     scheduleSave(current.assessmentQuestionId, next, flagged);
@@ -287,7 +332,7 @@ export default function InterviewRunnerPage() {
                 position === index ? ' nrp-palette__item--current' : ''
               }`}
               aria-current={position === index ? 'true' : undefined}
-              onClick={() => setIndex(position)}
+              onClick={() => void moveTo(position)}
             >
               {position + 1}
             </button>
@@ -329,7 +374,7 @@ export default function InterviewRunnerPage() {
           type="button"
           className="nrp-button nrp-button--secondary"
           disabled={index === 0}
-          onClick={() => setIndex((i) => Math.max(0, i - 1))}
+          onClick={() => void moveTo(Math.max(0, index - 1))}
         >
           Previous
         </button>
@@ -345,7 +390,7 @@ export default function InterviewRunnerPage() {
           type="button"
           className="nrp-button nrp-button--secondary"
           disabled={skip.isPending || isAttempted(draft)}
-          onClick={() => skip.mutate()}
+          onClick={() => void skipCurrent()}
           title={
             isAttempted(draft)
               ? 'Clear your answer before skipping this question'
@@ -358,11 +403,11 @@ export default function InterviewRunnerPage() {
           type="button"
           className="nrp-button nrp-button--secondary"
           disabled={index >= list.length - 1}
-          onClick={() => setIndex((i) => Math.min(list.length - 1, i + 1))}
+          onClick={() => void moveTo(Math.min(list.length - 1, index + 1))}
         >
           Next
         </button>
-        <button type="button" className="nrp-button" onClick={() => navigate(`/interviews/${id}/review`)}>
+        <button type="button" className="nrp-button" onClick={() => void review()}>
           Review &amp; submit
         </button>
       </footer>

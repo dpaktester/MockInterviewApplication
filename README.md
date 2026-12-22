@@ -46,25 +46,55 @@ next-round-prep/
 
 ## Quick start with Docker
 
-Docker Compose is the documented startup path.
+Docker Compose is the documented startup path. In PowerShell, run this from
+the project folder (the folder containing `docker-compose.yml`). This copies
+`.env.example` to `.env` only if `.env` does not already exist, then builds and
+starts the development stack:
+
+```powershell
+if (-not (Test-Path .\docker-compose.yml)) {
+    throw 'Run this from the project folder containing docker-compose.yml.'
+}
+
+# Save the example configuration as .env; never overwrite an existing .env.
+if (-not (Test-Path .env)) {
+    Copy-Item -Path .env.example -Destination .env
+    Write-Host 'Created .env from .env.example. Review the development values before continuing.'
+}
+
+# Open .env to change NRP_DB_PASSWORD and set a private NRP_JWT_SECRET.
+notepad .env
+
+# Build and start the development stack.
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+
+# Check container health/status.
+docker compose -f docker-compose.yml -f docker-compose.dev.yml ps
+```
+
+To stop the development stack without deleting its database volume:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.dev.yml down
+```
+
+To start from Bash instead, use:
 
 ```bash
-cp .env.example .env
-# Edit .env and set at minimum NRP_JWT_SECRET (>= 32 characters) and
-# NRP_DB_PASSWORD. The stack refuses to start without either of them.
-
+if [ ! -f .env ]; then cp .env.example .env; fi
+# Edit .env and set NRP_JWT_SECRET (>= 32 characters) and NRP_DB_PASSWORD.
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 
 | Service            | URL                                      |
 | ------------------ | ---------------------------------------- |
-| Frontend           | http://localhost:8081                    |
+| Frontend           | http://localhost:8082                    |
 | Backend API        | http://localhost:8080/api                |
 | API documentation  | http://localhost:8080/swagger-ui/index.html |
 | Health (readiness) | http://localhost:8080/actuator/health/readiness |
 
-Stop the stack with `docker compose down`, or `docker compose down -v` to also
-drop the database volume.
+The PowerShell stop command above preserves the database volume. To also drop
+the database volume, run `docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v`.
 
 PostgreSQL is **not** published to the host in the base or production stack.
 The development overlay publishes it on `localhost:5432` for tooling only.
